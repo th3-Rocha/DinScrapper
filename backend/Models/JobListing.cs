@@ -13,6 +13,8 @@ public class JobListing
     public string WorkplaceType { get; set; } = string.Empty;
     public string EmploymentType { get; set; } = string.Empty;
     public bool IsEasyApply { get; set; }
+    public bool IsEnglish { get; set; }
+    public bool IsUndefined { get; set; }
 
     public string TimePosted { get; set; } = string.Empty;
     public string ApplicantCount { get; set; } = string.Empty;

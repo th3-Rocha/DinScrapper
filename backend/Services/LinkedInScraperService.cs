@@ -397,7 +397,16 @@ public class LinkedInScraperService : BackgroundService
                     string topTextLow = topText.ToLowerInvariant();
                     string wpLabelReal = "";
 
-                    if (topTextLow.Contains("remoto") || topTextLow.Contains("remote"))
+                    // Estratégia 1: Procurar no JSON-LD (a fonte mais confiável do LinkedIn)
+                    var jsonLdEl = await detailPage.QuerySelectorAsync("script[type='application/ld+json']");
+                    string jsonLd = jsonLdEl != null ? await jsonLdEl.InnerTextAsync() : "";
+                    bool isTelecommute = jsonLd.Contains("\"jobLocationType\":\"TELECOMMUTE\"") || jsonLd.Contains("\"jobLocationType\": \"TELECOMMUTE\"");
+
+                    if (isTelecommute)
+                    {
+                        wpLabelReal = "Remoto";
+                    }
+                    else if (topTextLow.Contains("remoto") || topTextLow.Contains("remote"))
                     {
                         wpLabelReal = "Remoto";
                     }
@@ -411,33 +420,60 @@ public class LinkedInScraperService : BackgroundService
                     }
                     else
                     {
-                        wpLabelReal = wType == "2" ? "Remoto" : wType == "3" ? "Híbrido" : "Presencial";
+                        // Sem fallback cego! Se o LinkedIn injetar vaga patrocinada que não diz ser remota, assumimos Presencial/Indefinido.
+                        wpLabelReal = "Indefinido";
                     }
+
                     bool workplaceValido = false;
 
-                    if (wType == "2")
+                    if (wType == "2") // Busca por Remoto
                     {
-                        workplaceValido = (wpLabelReal == "Remoto");
+                        workplaceValido = (wpLabelReal == "Remoto" || wpLabelReal == "Indefinido");
                     }
-                    else if (wType == "3")
+                    else if (wType == "3") // Busca por Híbrido
                     {
-                        workplaceValido = (wpLabelReal == "Híbrido" || wpLabelReal == "Remoto");
+                        workplaceValido = (wpLabelReal == "Híbrido" || wpLabelReal == "Remoto" || wpLabelReal == "Indefinido");
                     }
-                    else if (wType == "1")
+                    else if (wType == "1") // Busca por Presencial
                     {
-                        workplaceValido = (wpLabelReal == "Presencial");
+                        // O usuário pediu que a busca Presencial salve TUDO (Presencial, Indefinido, Híbrido e Remoto)
+                        workplaceValido = true;
                     }
-                    else
+                    else // Qualquer
                     {
                         workplaceValido = true;
                     }
 
                     if (!workplaceValido)
                     {
-                        _logger.LogInformation("🗑️  Filtrada (Modelo de trabalho incorreto): \"{Title}\" é {Real}, mas você pediu {Filtro}.", titulo, wpLabelReal, wType == "2" ? "Remoto" : "Híbrido");
+                        string filtroNome = wType == "2" ? "Remoto" : wType == "3" ? "Híbrido" : "Presencial";
+                        _logger.LogInformation("🗑️  Filtrada (Modelo incorreto): \"{Title}\" detectada como {Real}, mas o filtro exige {Filtro}.", titulo, wpLabelReal, filtroNome);
                         filtradas++;
                         continue;
                     }
+                    var englishWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+                        "the", "and", "of", "to", "in", "for", "with", "on", "as", "is", "at", "by",
+                        "this", "are", "be", "that", "or", "from", "your", "you", "we", "will", "our",
+                        "can", "has", "have", "which", "what", "all", "an", "if", "their", "about",
+                        "more", "when", "there", "who", "would", "how", "team", "experience", "work",
+                        "skills", "knowledge", "ability", "development", "software", "years", "business"
+                    };
+
+                    var descWords = desc.Split(new[] { ' ', '.', ',', '\n', '\r', ':', ';', '(', ')', '[', ']', '-', '/', '!', '?' }, StringSplitOptions.RemoveEmptyEntries);
+                    int engCount = 0;
+                    foreach (var w in descWords) {
+                        if (englishWords.Contains(w)) engCount++;
+                    }
+
+                    bool isEnglish = false;
+                    if (descWords.Length > 0 && ((double)engCount / descWords.Length) > 0.15) { // If > 15% are common english words
+                        isEnglish = true;
+                    } else if (engCount > 15) { // Or absolute count > 15
+                        isEnglish = true;
+                    }
+
+                    bool isUndefined = (wpLabelReal == "Indefinido");
+
                     var novaVaga = new JobListing
                     {
                         LinkedInId = linkedId,
@@ -447,6 +483,8 @@ public class LinkedInScraperService : BackgroundService
                         WorkplaceType = wpLabelReal,
                         EmploymentType = empType,
                         IsEasyApply = easyApply,
+                        IsEnglish = isEnglish,
+                        IsUndefined = isUndefined,
                         TimePosted = timeEl != null ? (await timeEl.InnerTextAsync()).Trim() : "",
                         ApplicantCount = applicantsCount,
                         Description = desc,
@@ -487,7 +525,13 @@ public class LinkedInScraperService : BackgroundService
                 await db.SaveChangesAsync();
 
                 foreach (var vaga in novasVagas)
-                    await SendPushNotificationAsync(token, vaga);
+                {
+                    if (!vaga.IsEnglish && !vaga.IsUndefined)
+                    {
+                        await SendPushNotificationAsync(token, vaga);
+                        await Task.Delay(1500); // pequeno delay para não ser bloqueado pela api do expo
+                    }
+                }
             }
 
             result.Status = "ok";

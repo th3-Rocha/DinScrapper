@@ -52,6 +52,12 @@ namespace backend.Migrations
                     b.Property<bool>("IsEasyApply")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsEnglish")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUndefined")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Link")
                         .IsRequired()
                         .HasColumnType("text");

@@ -68,6 +68,8 @@ interface Job {
   applicantCount: string;
   isEasyApply: boolean;
   description: string;
+  isEnglish: boolean;
+  isUndefined: boolean;
   postedAt?: string;
 }
 
@@ -570,6 +572,7 @@ export default function Home() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [appliedIds, setAppliedIds] = useState<Set<number>>(new Set());
   const [filterMode, setFilterMode] = useState<FilterMode>("RECENT_SCRAPED");
+  const [activeTab, setActiveTab] = useState<"LOCAL" | "ENGLISH" | "UNDEFINED">("LOCAL");
   const router = useRouter();
 
   const toggleApplied = useCallback((id: number) => {
@@ -640,7 +643,13 @@ export default function Home() {
   };
 
   const processedJobs = useMemo(() => {
-    let sorted = [...jobs];
+    let filteredByTab = jobs.filter(job => {
+        if (activeTab === "UNDEFINED") return job.isUndefined;
+        if (activeTab === "ENGLISH") return job.isEnglish && !job.isUndefined;
+        return !job.isEnglish && !job.isUndefined; // LOCAL
+    });
+
+    let sorted = [...filteredByTab];
 
     if (filterMode === "RECENT_SCRAPED") {
       sorted.sort((a, b) => b.id - a.id);
@@ -661,7 +670,7 @@ export default function Home() {
     }
 
     return sorted;
-  }, [jobs, filterMode]);
+  }, [jobs, filterMode, activeTab]);
 
   const formatLastUpdated = () => {
     if (!lastUpdated) return "";
@@ -836,6 +845,46 @@ export default function Home() {
             </TouchableOpacity>
           </View>
         </View>
+      </View>
+
+      {/* Tabs */}
+      <View style={{ flexDirection: "row", paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10 }}>
+        <TouchableOpacity 
+            onPress={() => setActiveTab("LOCAL")}
+            style={{ 
+                flex: 1, 
+                paddingVertical: 10, 
+                alignItems: "center", 
+                borderBottomWidth: 2, 
+                borderBottomColor: activeTab === "LOCAL" ? T.accent : "transparent"
+            }}
+        >
+            <Text style={{ color: activeTab === "LOCAL" ? T.accent : T.textMuted, fontWeight: "600", fontSize: 13 }}>Local</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+            onPress={() => setActiveTab("ENGLISH")}
+            style={{ 
+                flex: 1, 
+                paddingVertical: 10, 
+                alignItems: "center", 
+                borderBottomWidth: 2, 
+                borderBottomColor: activeTab === "ENGLISH" ? T.accent : "transparent"
+            }}
+        >
+            <Text style={{ color: activeTab === "ENGLISH" ? T.accent : T.textMuted, fontWeight: "600", fontSize: 13 }}>EN</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+            onPress={() => setActiveTab("UNDEFINED")}
+            style={{ 
+                flex: 1, 
+                paddingVertical: 10, 
+                alignItems: "center", 
+                borderBottomWidth: 2, 
+                borderBottomColor: activeTab === "UNDEFINED" ? T.accent : "transparent"
+            }}
+        >
+            <Text style={{ color: activeTab === "UNDEFINED" ? T.accent : T.textMuted, fontWeight: "600", fontSize: 13 }}>Indefinido</Text>
+        </TouchableOpacity>
       </View>
 
       {loading ? (
