@@ -413,25 +413,6 @@ public class LinkedInScraperService : BackgroundService
                     {
                         wpLabelReal = wType == "2" ? "Remoto" : wType == "3" ? "Híbrido" : "Presencial";
                     }
-                    string topTextLow = topText.ToLowerInvariant();
-                    string wpLabelReal = "";
-
-                    if (topTextLow.Contains("remoto") || topTextLow.Contains("remote"))
-                    {
-                        wpLabelReal = "Remoto";
-                    }
-                    else if (topTextLow.Contains("híbrido") || topTextLow.Contains("hybrid") || topTextLow.Contains("hibrido"))
-                    {
-                        wpLabelReal = "Híbrido";
-                    }
-                    else if (topTextLow.Contains("presencial") || topTextLow.Contains("on-site") || topTextLow.Contains("onsite"))
-                    {
-                        wpLabelReal = "Presencial";
-                    }
-                    else
-                    {
-                        wpLabelReal = wType == "2" ? "Remoto" : wType == "3" ? "Híbrido" : "Presencial";
-                    }
                     bool workplaceValido = false;
 
                     if (wType == "2")
