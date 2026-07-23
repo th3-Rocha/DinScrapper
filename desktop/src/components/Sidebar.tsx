@@ -132,7 +132,7 @@ export function Sidebar({ onDisconnect }: Props) {
           padding: '12px 16px', borderTop: '1px solid var(--glass-border)',
           fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.6,
         }}>
-          DinScrapper Desktop<br />
+          Jobnator Desktop<br />
           <span style={{ opacity: 0.5 }}>Stays in tray when closed</span>
         </div>
       </aside>

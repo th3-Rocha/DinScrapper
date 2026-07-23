@@ -1,9 +1,9 @@
 {
-  "name": "dinscrapper-desktop",
+  "name": "jobnator-desktop",
   "version": "1.0.0",
-  "description": "DinScrapper — Desktop LinkedIn job notifier",
+  "description": "Jobnator — Desktop LinkedIn job notifier",
   "author": "rocha",
-  "homepage": "https://github.com/th3-Rocha/DinScrapper",
+  "homepage": "https://github.com/th3-Rocha/Jobnator",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

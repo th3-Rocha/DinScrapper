@@ -1,6 +1,6 @@
-# DinScrapper
+# Jobnator
 
-DinScrapper is a job scraping and notification system tailored for LinkedIn, featuring a backend server, a mobile app, and a desktop app.
+Jobnator is a job scraping and notification system tailored for LinkedIn, featuring a backend server, a mobile app, and a desktop app.
 
 ## Project Structure
 

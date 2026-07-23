@@ -9,7 +9,7 @@ function Titlebar({ onSettings }: { onSettings?: () => void }) {
     <div className="titlebar">
       <div className="titlebar-left">
         <img src="../../assets/icon.png" alt="logo" style={{ width: 22, height: 22, borderRadius: 6 }} />
-        <span className="titlebar-title">DinScrapper</span>
+        <span className="titlebar-title">Jobnator</span>
       </div>
       <div className="titlebar-controls">
         {onSettings && (

@@ -121,7 +121,7 @@ function createTray(): void {
   let img = nativeImage.createFromPath(iconPath)
   if (!img.isEmpty()) img = img.resize({ width: 16, height: 16 })
   tray = new Tray(img)
-  tray.setToolTip('DinScrapper')
+  tray.setToolTip('Jobnator')
   updateTrayMenu()
   tray.on('click', () => {
     if (mainWindow?.isVisible()) { mainWindow.hide() }
@@ -134,7 +134,7 @@ function updateTrayMenu(): void {
   const apiUrl = get('apiUrl')
   const interval = get('pollIntervalMinutes')
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: '🔍 DinScrapper', enabled: false },
+    { label: '🔍 Jobnator', enabled: false },
     { type: 'separator' },
     { label: apiUrl ? `✅ ${apiUrl.slice(7, 30)}…` : '⚠️  Not configured', enabled: false },
     { label: `⏱ Poll every ${interval}min`, enabled: false },

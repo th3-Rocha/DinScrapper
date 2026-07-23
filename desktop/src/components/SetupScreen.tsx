@@ -26,7 +26,7 @@ export function SetupScreen({ onConnected }: Props) {
   return (
     <div className="setup">
       <div className="setup-icon">
-        <img src="../../assets/icon.png" alt="DinScrapper" />
+        <img src="../../assets/icon.png" alt="Jobnator" />
       </div>
       <h1 className="setup-h">Connect to Backend</h1>
       <p className="setup-sub">
