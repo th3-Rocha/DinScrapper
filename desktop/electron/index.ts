@@ -74,7 +74,7 @@ function createWindow(): void {
     y: bounds.y,
     minWidth: 860,
     minHeight: 600,
-    show: true,
+    show: false,
     frame: false,
     backgroundColor: '#000000',
     icon: join(__dirname, '../../assets/icon.png'),
