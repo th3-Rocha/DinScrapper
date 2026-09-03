@@ -1,0 +1,548 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
+import qs.Commons
+import qs.Ui
+
+Panel {
+  id: root
+  moduleName: "rocha.jobnator"
+  ipcTarget: "rocha.jobnator"
+  manageIpc: false
+
+  property var anchorItem: null
+  property var hostWidget: null
+  readonly property var barIdentity: hostWidget || root
+  readonly property color contentForeground: bar ? bar.foreground : Color.foreground
+  readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
+
+  // ---- State
+  readonly property string settingsPath: "/home/rocha/.config/jobnator/settings.json"
+  property string apiUrl: ""
+  readonly property bool hasUrl: apiUrl !== ""
+  property bool setupMode: false
+  property string urlDraft: ""
+  property string statusError: ""
+  property bool isTesting: false
+  property bool isScraping: false
+  property bool loadingJobs: false
+
+  property var allJobs: []
+  property string activeTab: "LOCAL" // "LOCAL", "ENGLISH", "UNDEFINED", "ALL"
+  readonly property int jobCount: allJobs.length
+
+  // Tab counts
+  readonly property int countLocal: {
+    var c = 0
+    for (var i = 0; i < allJobs.length; i++) {
+      if (!allJobs[i].isEnglish && !allJobs[i].isUndefined) c++
+    }
+    return c
+  }
+  readonly property int countEnglish: {
+    var c = 0
+    for (var i = 0; i < allJobs.length; i++) {
+      if (allJobs[i].isEnglish) c++
+    }
+    return c
+  }
+  readonly property int countUndefined: {
+    var c = 0
+    for (var i = 0; i < allJobs.length; i++) {
+      if (allJobs[i].isUndefined) c++
+    }
+    return c
+  }
+
+  // Filtered list
+  readonly property var displayedJobs: {
+    if (activeTab === "ALL") return allJobs
+    var res = []
+    for (var i = 0; i < allJobs.length; i++) {
+      var j = allJobs[i]
+      if (activeTab === "LOCAL" && !j.isEnglish && !j.isUndefined) res.push(j)
+      else if (activeTab === "ENGLISH" && j.isEnglish) res.push(j)
+      else if (activeTab === "UNDEFINED" && j.isUndefined) res.push(j)
+    }
+    return res
+  }
+
+  function open() {
+    root.controller.show()
+  }
+
+  function close() {
+    root.controller.hide()
+  }
+
+  function toggle() {
+    if (root.opened) root.close()
+    else root.open()
+  }
+
+  function switchPanel(direction) {
+    if (root.bar && typeof root.bar.switchPanelFrom === "function")
+      return root.bar.switchPanelFrom(root.barIdentity, direction)
+    return false
+  }
+
+  function loadSettingsFromText(text) {
+    var parsed = {}
+    try { parsed = JSON.parse(text || "{}") } catch (e) { parsed = {} }
+    if (typeof parsed.apiUrl === "string" && parsed.apiUrl.trim() !== "") {
+      root.apiUrl = parsed.apiUrl.trim().replace(/\/$/, "")
+      root.urlDraft = root.apiUrl
+      root.setupMode = false
+      refresh()
+    } else {
+      root.apiUrl = ""
+      root.setupMode = true
+    }
+  }
+
+  function persistSettings() {
+    settingsFile.setText(JSON.stringify({
+      apiUrl: root.apiUrl
+    }, null, 2) + "\n")
+  }
+
+  function testAndConnect(targetUrl) {
+    var candidate = (targetUrl || root.urlDraft || "").trim().replace(/\/$/, "")
+    if (!candidate) {
+      root.statusError = "Please enter a valid URL"
+      return
+    }
+    root.isTesting = true
+    root.statusError = ""
+    pingProc.command = ["curl", "-s", "-f", "--max-time", "6", candidate + "/api/settings"]
+    pingProc.testCandidateUrl = candidate
+    pingProc.running = true
+  }
+
+  function refresh() {
+    if (!root.hasUrl) return
+    root.loadingJobs = true
+    jobsProc.command = ["curl", "-s", "--max-time", "10", root.apiUrl + "/api/jobs"]
+    jobsProc.running = true
+  }
+
+  function triggerScrape() {
+    if (!root.hasUrl || root.isScraping) return
+    root.isScraping = true
+    scrapeProc.command = ["curl", "-s", "-X", "POST", "--max-time", "10", root.apiUrl + "/api/scraper/run"]
+    scrapeProc.running = true
+  }
+
+  function openJobLink(link) {
+    if (!link) return
+    openLinkProc.command = ["google-chrome-stable", link]
+    openLinkProc.running = true
+  }
+
+  // ---- Processes
+  Process {
+    id: pingProc
+    property string testCandidateUrl: ""
+    stdout: StdioCollector { id: pingOut; waitForEnd: true }
+    stderr: StdioCollector { id: pingErr; waitForEnd: true }
+    onExited: function(code) {
+      root.isTesting = false
+      if (code === 0) {
+        var raw = String(pingOut.text || "").trim()
+        try {
+          var parsed = JSON.parse(raw)
+          if (parsed) {
+            root.apiUrl = pingProc.testCandidateUrl
+            root.setupMode = false
+            root.statusError = ""
+            persistSettings()
+            refresh()
+            return
+          }
+        } catch (e) {}
+      }
+      root.statusError = "Could not connect to backend (check URL or if backend is running)"
+    }
+  }
+
+  Process {
+    id: jobsProc
+    stdout: StdioCollector {
+      id: jobsOut
+      waitForEnd: true
+      onStreamFinished: {
+        var raw = String(text || "").trim()
+        if (raw === "") return
+        try {
+          var parsed = JSON.parse(raw)
+          if (Array.isArray(parsed)) {
+            root.allJobs = parsed
+          }
+        } catch (e) {}
+      }
+    }
+    onExited: function() {
+      root.loadingJobs = false
+    }
+  }
+
+  Process {
+    id: scrapeProc
+    onExited: function() {
+      root.isScraping = false
+      // Poll jobs after scrape trigger
+      Qt.callLater(function() { refresh() })
+    }
+  }
+
+  Process {
+    id: openLinkProc
+  }
+
+  FileView {
+    id: settingsFile
+    path: root.settingsPath
+    watchChanges: false
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.loadSettingsFromText(text())
+    onLoadFailed: root.loadSettingsFromText("")
+  }
+
+  // Background timer to poll jobs every 2 minutes when connected
+  Timer {
+    interval: 120000
+    repeat: true
+    running: root.hasUrl
+    onTriggered: root.refresh()
+  }
+
+  // Component icon for PanelHero
+  Component {
+    id: jobnatorIcon
+    Rectangle {
+      width: Style.space(24)
+      height: Style.space(24)
+      radius: Style.space(6)
+      color: Color.accent
+
+      Text {
+        anchors.centerIn: parent
+        text: "J"
+        font.family: root.contentFontFamily
+        font.pixelSize: Style.space(16)
+        font.bold: true
+        color: Color.background
+      }
+    }
+  }
+
+  // ---- UI Panel
+  KeyboardPanel {
+    id: panel
+    anchorItem: root.anchorItem
+    owner: root.barIdentity
+    bar: root.bar
+    open: root.opened
+    focusTarget: keyCatcher
+
+    contentWidth: panel.fittedContentWidth(Style.space(460))
+    contentHeight: panel.fittedContentHeight(panelColumn.implicitHeight, Style.space(640))
+
+    PanelKeyCatcher {
+      id: keyCatcher
+      anchors.fill: parent
+      onCloseRequested: root.close()
+      onTabRequested: function(direction) { root.switchPanel(direction) }
+
+      Column {
+        id: panelColumn
+        width: parent.width
+        spacing: Style.space(12)
+
+        // Hero Header
+        PanelHero {
+          width: parent.width
+          iconComponent: jobnatorIcon
+          title: "Jobnator"
+          meta: root.hasUrl
+            ? (root.allJobs.length + " jobs loaded · " + (root.apiUrl.length > 32 ? root.apiUrl.substring(0, 32) + "…" : root.apiUrl))
+            : "Connect to your LinkedIn Scraper backend"
+          foreground: root.contentForeground
+          fontFamily: root.contentFontFamily
+        }
+
+        PanelSeparator {
+          foreground: root.contentForeground
+        }
+
+        // ==========================================
+        // VIEW 1: URL SETUP (se não tem URL ou editando)
+        // ==========================================
+        Column {
+          width: parent.width
+          visible: !root.hasUrl || root.setupMode
+          spacing: Style.space(10)
+
+          Text {
+            width: parent.width
+            text: "Backend API URL"
+            font.family: root.contentFontFamily
+            font.pixelSize: Style.font.headingSmall
+            font.bold: true
+            color: root.contentForeground
+          }
+
+          Text {
+            width: parent.width
+            text: "Enter your Jobnator backend address (e.g. Heroku or Local IP with port):"
+            wrapMode: Text.WordWrap
+            color: Qt.darker(root.contentForeground, 1.3)
+            font.family: root.contentFontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          TextField {
+            id: urlInput
+            width: parent.width
+            placeholderText: "https://jobnator-backend... or http://192.168.1.x:5056"
+            text: root.urlDraft
+            onTextChanged: root.urlDraft = text
+            onAccepted: root.testAndConnect()
+          }
+
+          Text {
+            visible: root.statusError !== ""
+            width: parent.width
+            text: root.statusError
+            wrapMode: Text.WordWrap
+            color: Color.urgent || "#f87171"
+            font.family: root.contentFontFamily
+            font.pixelSize: Style.font.bodySmall
+            font.bold: true
+          }
+
+          Row {
+            spacing: Style.space(8)
+
+            Button {
+              text: root.isTesting ? "Testing ping…" : "Connect & Save"
+              bordered: true
+              accent: Color.accent
+              onClicked: root.testAndConnect()
+            }
+
+            Button {
+              visible: root.hasUrl
+              text: "Cancel"
+              onClicked: {
+                root.statusError = ""
+                root.setupMode = false
+              }
+            }
+          }
+        }
+
+        // ==========================================
+        // VIEW 2: JOBS DASHBOARD ("segue o baile")
+        // ==========================================
+        Column {
+          width: parent.width
+          visible: root.hasUrl && !root.setupMode
+          spacing: Style.space(10)
+
+          // Action bar
+          Row {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Button {
+              text: root.isScraping ? "Scraping…" : "🚀 Scrape Now"
+              bordered: true
+              accent: Color.accent
+              onClicked: root.triggerScrape()
+            }
+
+            Button {
+              text: root.loadingJobs ? "Refreshing…" : "↻ Refresh"
+              onClicked: root.refresh()
+            }
+
+            Item { width: Style.space(8); height: 1 }
+
+            Button {
+              text: "⚙ URL"
+              tooltipText: "Change backend URL"
+              onClicked: {
+                root.urlDraft = root.apiUrl
+                root.statusError = ""
+                root.setupMode = true
+              }
+            }
+          }
+
+          // Tabs
+          Row {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Button {
+              text: "Local (" + root.countLocal + ")"
+              selected: root.activeTab === "LOCAL"
+              onClicked: root.activeTab = "LOCAL"
+            }
+
+            Button {
+              text: "EN (" + root.countEnglish + ")"
+              selected: root.activeTab === "ENGLISH"
+              onClicked: root.activeTab = "ENGLISH"
+            }
+
+            Button {
+              text: "Indefinido (" + root.countUndefined + ")"
+              selected: root.activeTab === "UNDEFINED"
+              onClicked: root.activeTab = "UNDEFINED"
+            }
+
+            Button {
+              text: "All (" + root.jobCount + ")"
+              selected: root.activeTab === "ALL"
+              onClicked: root.activeTab = "ALL"
+            }
+          }
+
+          // Jobs Scroll List
+          ScrollView {
+            width: parent.width
+            height: Style.space(420)
+            clip: true
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+            Column {
+              width: parent.width
+              spacing: Style.space(8)
+
+              Text {
+                visible: root.displayedJobs.length === 0 && !root.loadingJobs
+                width: parent.width
+                text: "No jobs in this category."
+                color: Qt.darker(root.contentForeground, 1.4)
+                font.family: root.contentFontFamily
+                font.pixelSize: Style.font.body
+                horizontalAlignment: Text.AlignHCenter
+                topPadding: Style.space(40)
+              }
+
+              Repeater {
+                model: root.displayedJobs
+
+                delegate: Rectangle {
+                  id: jobItem
+                  width: parent.width
+                  implicitHeight: cardContent.implicitHeight + Style.space(16)
+                  radius: Style.cornerRadius
+                  color: mouseArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                  border.color: modelData.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
+                  border.width: 1
+
+                  MouseArea {
+                    id: mouseArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openJobLink(modelData.link)
+                  }
+
+                  Column {
+                    id: cardContent
+                    anchors.fill: parent
+                    anchors.margins: Style.space(10)
+                    spacing: Style.space(4)
+
+                    // Title + Easy apply tag
+                    Row {
+                      width: parent.width
+                      spacing: Style.space(6)
+
+                      Text {
+                        width: parent.width - (modelData.isEasyApply ? Style.space(80) : 0)
+                        text: modelData.title || "Untitled"
+                        font.family: root.contentFontFamily
+                        font.pixelSize: Style.font.headingSmall
+                        font.bold: true
+                        color: root.contentForeground
+                        elide: Text.ElideRight
+                      }
+
+                      Rectangle {
+                        visible: modelData.isEasyApply
+                        width: Style.space(70)
+                        height: Style.space(18)
+                        radius: Style.space(4)
+                        color: Qt.rgba(0.96, 0.62, 0.05, 0.2)
+                        Text {
+                          anchors.centerIn: parent
+                          text: "⚡ Easy Apply"
+                          font.pixelSize: Style.space(9)
+                          font.bold: true
+                          color: "#f59e0b"
+                        }
+                      }
+                    }
+
+                    // Company & Location
+                    Text {
+                      width: parent.width
+                      text: (modelData.company || "Unknown Company") + (modelData.location ? " • " + modelData.location : "")
+                      font.family: root.contentFontFamily
+                      font.pixelSize: Style.font.bodySmall
+                      color: Qt.darker(root.contentForeground, 1.25)
+                      elide: Text.ElideRight
+                    }
+
+                    // Meta row: Workplace & time posted
+                    Row {
+                      spacing: Style.space(6)
+
+                      Rectangle {
+                        visible: Boolean(modelData.workplaceType)
+                        width: workplaceText.implicitWidth + Style.space(10)
+                        height: Style.space(16)
+                        radius: Style.space(3)
+                        color: Qt.rgba(1, 1, 1, 0.06)
+                        Text {
+                          id: workplaceText
+                          anchors.centerIn: parent
+                          text: modelData.workplaceType || ""
+                          font.pixelSize: Style.space(9)
+                          color: root.contentForeground
+                        }
+                      }
+
+                      Rectangle {
+                        visible: Boolean(modelData.timePosted)
+                        width: timeText.implicitWidth + Style.space(10)
+                        height: Style.space(16)
+                        radius: Style.space(3)
+                        color: Qt.rgba(1, 1, 1, 0.06)
+                        Text {
+                          id: timeText
+                          anchors.centerIn: parent
+                          text: modelData.timePosted || ""
+                          font.pixelSize: Style.space(9)
+                          color: Qt.darker(root.contentForeground, 1.3)
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

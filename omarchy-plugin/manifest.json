@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "rocha.jobnator",
+  "name": "Jobnator",
+  "version": "1.0.0",
+  "author": "rocha",
+  "license": "MIT",
+  "description": "Jobnator LinkedIn monitor and scraper integration for Omarchy Quattro",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Jobnator",
+    "description": "LinkedIn job monitor with quick job feed popup",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
