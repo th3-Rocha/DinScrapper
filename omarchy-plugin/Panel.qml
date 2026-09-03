@@ -606,127 +606,120 @@ Panel {
           }
 
           // ---- Jobs View
-          ScrollView {
+          ListView {
+            id: jobsList
             visible: root.activeTab !== "SETTINGS"
             width: parent.width
             height: Style.space(420)
             clip: true
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            ScrollBar.vertical.policy: ScrollBar.AsNeeded
+            spacing: Style.space(8)
+            model: root.displayedJobs
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-            Column {
-              width: parent.width
-              spacing: Style.space(8)
+            footer: Item { height: Style.space(8) }
 
-              Text {
-                visible: root.displayedJobs.length === 0 && !root.loadingJobs
-                width: parent.width
-                text: "No jobs in this category."
-                color: Qt.darker(root.contentForeground, 1.4)
-                font.family: root.contentFontFamily
-                font.pixelSize: Style.font.body
-                horizontalAlignment: Text.AlignHCenter
-                topPadding: Style.space(40)
+            delegate: BorderSurface {
+              width: jobsList.width
+              height: cardContent.implicitHeight + Style.space(20)
+              radius: Style.cornerRadius
+              color: jobMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+              border.color: modelData.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
+              border.width: 1
+
+              MouseArea {
+                id: jobMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openJobLink(modelData.link)
               }
 
-              Repeater {
-                model: root.displayedJobs
-                delegate: BorderSurface {
-                  id: jobItem
-                  width: parent ? parent.width : 0
-                  implicitHeight: cardContent.implicitHeight + Style.space(20)
-                  radius: Style.cornerRadius
-                  color: mouseArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-                  border.color: modelData.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
-                  border.width: 1
+              Column {
+                id: cardContent
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Style.space(10)
+                spacing: Style.space(4)
 
-                  MouseArea {
-                    id: mouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.openJobLink(modelData.link)
+                Row {
+                  width: parent.width
+                  spacing: Style.space(6)
+                  Text {
+                    width: parent.width - (modelData.isEasyApply ? Style.space(80) : 0)
+                    text: modelData.title || "Untitled"
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.headingSmall
+                    font.bold: true
+                    color: root.contentForeground
+                    elide: Text.ElideRight
                   }
-
-                  Column {
-                    id: cardContent
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Style.space(10)
-                    spacing: Style.space(4)
-
-                    Row {
-                      width: parent.width
-                      spacing: Style.space(6)
-                      Text {
-                        width: parent.width - (modelData.isEasyApply ? Style.space(80) : 0)
-                        text: modelData.title || "Untitled"
-                        font.family: root.contentFontFamily
-                        font.pixelSize: Style.font.headingSmall
-                        font.bold: true
-                        color: root.contentForeground
-                        elide: Text.ElideRight
-                      }
-                      Rectangle {
-                        visible: Boolean(modelData.isEasyApply)
-                        width: Style.space(70)
-                        height: Style.space(18)
-                        radius: Style.space(4)
-                        color: Qt.rgba(0.96, 0.62, 0.05, 0.2)
-                        Text {
-                          anchors.centerIn: parent
-                          text: "⚡ Easy Apply"
-                          font.pixelSize: Style.space(9)
-                          font.bold: true
-                          color: "#f59e0b"
-                        }
-                      }
-                    }
-
+                  Rectangle {
+                    visible: Boolean(modelData.isEasyApply)
+                    width: Style.space(70)
+                    height: Style.space(18)
+                    radius: Style.space(4)
+                    color: Qt.rgba(0.96, 0.62, 0.05, 0.2)
                     Text {
-                      width: parent.width
-                      text: (modelData.company || "Unknown Company") + (modelData.location ? " • " + modelData.location : "")
-                      font.family: root.contentFontFamily
-                      font.pixelSize: Style.font.bodySmall
-                      color: Qt.darker(root.contentForeground, 1.25)
-                      elide: Text.ElideRight
+                      anchors.centerIn: parent
+                      text: "⚡ Easy Apply"
+                      font.pixelSize: Style.space(9)
+                      font.bold: true
+                      color: "#f59e0b"
                     }
+                  }
+                }
 
-                    Row {
-                      spacing: Style.space(6)
-                      Rectangle {
-                        visible: Boolean(modelData.workplaceType)
-                        width: workplaceText.implicitWidth + Style.space(10)
-                        height: Style.space(16)
-                        radius: Style.space(3)
-                        color: Qt.rgba(1, 1, 1, 0.06)
-                        Text {
-                          id: workplaceText
-                          anchors.centerIn: parent
-                          text: modelData.workplaceType || ""
-                          font.pixelSize: Style.space(9)
-                          color: root.contentForeground
-                        }
-                      }
-                      Rectangle {
-                        visible: Boolean(modelData.timePosted)
-                        width: timeText.implicitWidth + Style.space(10)
-                        height: Style.space(16)
-                        radius: Style.space(3)
-                        color: Qt.rgba(1, 1, 1, 0.06)
-                        Text {
-                          id: timeText
-                          anchors.centerIn: parent
-                          text: modelData.timePosted || ""
-                          font.pixelSize: Style.space(9)
-                          color: Qt.darker(root.contentForeground, 1.3)
-                        }
-                      }
+                Text {
+                  width: parent.width
+                  text: (modelData.company || "Unknown Company") + (modelData.location ? " • " + modelData.location : "")
+                  font.family: root.contentFontFamily
+                  font.pixelSize: Style.font.bodySmall
+                  color: Qt.darker(root.contentForeground, 1.25)
+                  elide: Text.ElideRight
+                }
+
+                Row {
+                  spacing: Style.space(6)
+                  Rectangle {
+                    visible: Boolean(modelData.workplaceType)
+                    width: wpText.implicitWidth + Style.space(10)
+                    height: Style.space(16)
+                    radius: Style.space(3)
+                    color: Qt.rgba(1, 1, 1, 0.06)
+                    Text {
+                      id: wpText
+                      anchors.centerIn: parent
+                      text: modelData.workplaceType || ""
+                      font.pixelSize: Style.space(9)
+                      color: root.contentForeground
+                    }
+                  }
+                  Rectangle {
+                    visible: Boolean(modelData.timePosted)
+                    width: tpText.implicitWidth + Style.space(10)
+                    height: Style.space(16)
+                    radius: Style.space(3)
+                    color: Qt.rgba(1, 1, 1, 0.06)
+                    Text {
+                      id: tpText
+                      anchors.centerIn: parent
+                      text: modelData.timePosted || ""
+                      font.pixelSize: Style.space(9)
+                      color: Qt.darker(root.contentForeground, 1.3)
                     }
                   }
                 }
               }
+            }
+
+            Text {
+              anchors.centerIn: parent
+              visible: jobsList.count === 0 && !root.loadingJobs
+              text: "No jobs in this category."
+              color: Qt.darker(root.contentForeground, 1.4)
+              font.family: root.contentFontFamily
+              font.pixelSize: Style.font.body
             }
           }
         }
