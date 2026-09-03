@@ -35,8 +35,9 @@ Panel {
   property int sInterval: 30
   property bool loadingSettings: false
   property bool savingSettings: false
-  property bool electronAutoOpen: false
+  property bool pluginAutoOpenChrome: false
 
+  property var seenJobIds: []
 
   // ---- Raw jobs storage (JS array, just for counting/filtering)
   property var allJobsRaw: []
@@ -73,7 +74,6 @@ Panel {
 
   function open() {
     root.controller.show()
-    getAutoOpenProc.running = true
   }
 
   function close() {
@@ -94,13 +94,17 @@ Panel {
   function loadSettingsFromText(text) {
     var parsed = {}
     try { parsed = JSON.parse(text || "{}") } catch (e) { parsed = {} }
+    
+    if (parsed.pluginAutoOpenChrome !== undefined) {
+      root.pluginAutoOpenChrome = parsed.pluginAutoOpenChrome
+    }
+
     if (typeof parsed.apiUrl === "string" && parsed.apiUrl.trim() !== "") {
       root.apiUrl = parsed.apiUrl.trim().replace(/\/$/, "")
       root.urlDraft = root.apiUrl
       root.setupMode = false
       refresh()
       fetchSettings()
-      getAutoOpenProc.running = true
     } else {
       root.apiUrl = ""
       root.setupMode = true
@@ -109,7 +113,8 @@ Panel {
 
   function persistSettings() {
     settingsFile.setText(JSON.stringify({
-      apiUrl: root.apiUrl
+      apiUrl: root.apiUrl,
+      pluginAutoOpenChrome: root.pluginAutoOpenChrome
     }, null, 2) + "\n")
   }
 
@@ -177,10 +182,9 @@ Panel {
     clearJobsProc.running = true
   }
 
-  function setElectronAutoOpen(val) {
-    setAutoOpenProc.targetVal = val
-    setAutoOpenProc.command = ["sh", "-c", "jq '.autoOpenChrome = " + (val ? "true" : "false") + "' ~/.config/jobnator-desktop/store.json > /tmp/jobnator_store.json && mv /tmp/jobnator_store.json ~/.config/jobnator-desktop/store.json"]
-    setAutoOpenProc.running = true
+  function setPluginAutoOpen(val) {
+    root.pluginAutoOpenChrome = val
+    persistSettings()
   }
 
   // ---- Processes
@@ -221,6 +225,31 @@ Panel {
         try {
           var parsed = JSON.parse(raw)
           if (Array.isArray(parsed)) {
+            // Standalone auto-open logic
+            if (root.seenJobIds.length === 0) {
+              // Initial load: populate seenJobIds without opening
+              var initialIds = []
+              for (var i = 0; i < parsed.length; i++) initialIds.push(parsed[i].id)
+              root.seenJobIds = initialIds
+            } else {
+              // Subsequent load: check for new jobs
+              var newSeenIds = root.seenJobIds.slice() // copy array
+              for (var i = 0; i < parsed.length; i++) {
+                var job = parsed[i]
+                if (root.seenJobIds.indexOf(job.id) === -1) {
+                  // This is a new job!
+                  newSeenIds.push(job.id)
+                  
+                  // Auto-open if enabled and job is LOCAL
+                  if (root.pluginAutoOpenChrome && !job.isEnglish && !job.isUndefined && job.link) {
+                    var proc = Qt.createQmlObject('import Quickshell.Io; Process { command: ["google-chrome-stable", "' + job.link + '"] }', root)
+                    proc.running = true
+                  }
+                }
+              }
+              root.seenJobIds = newSeenIds // update with new ids
+            }
+            
             root.allJobsRaw = parsed  // triggers onAllJobsRawChanged -> rebuildDisplayed()
           }
         } catch (e) {}
@@ -282,27 +311,7 @@ Panel {
     }
   }
 
-  Process {
-    id: getAutoOpenProc
-    command: ["jq", "-r", ".autoOpenChrome", "/home/rocha/.config/jobnator-desktop/store.json"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        var res = String(text || "").trim()
-        root.electronAutoOpen = (res === "true")
-      }
-    }
-  }
 
-  Process {
-    id: setAutoOpenProc
-    property bool targetVal: false
-    onExited: function(code) {
-      if (code === 0) {
-        root.electronAutoOpen = targetVal
-      }
-    }
-  }
 
   FileView {
     id: settingsFile
@@ -577,15 +586,15 @@ Panel {
               spacing: Style.space(8)
               Text { 
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Auto-Open Chrome (Daemon):"
+                text: "Auto-Open Chrome (Standalone):"
                 font.pixelSize: Style.font.bodySmall
                 color: root.contentForeground
               }
               Button {
-                text: root.electronAutoOpen ? "ON" : "OFF"
-                accent: root.electronAutoOpen ? Color.accent : "transparent"
+                text: root.pluginAutoOpenChrome ? "ON" : "OFF"
+                accent: root.pluginAutoOpenChrome ? Color.accent : "transparent"
                 bordered: true
-                onClicked: root.setElectronAutoOpen(!root.electronAutoOpen)
+                onClicked: root.setPluginAutoOpen(!root.pluginAutoOpenChrome)
               }
             }
 
