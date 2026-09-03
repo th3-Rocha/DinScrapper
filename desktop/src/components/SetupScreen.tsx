@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Loader2 } from "lucide-react"
 
 interface Props { onConnected: (url: string) => void }
 
@@ -17,48 +21,59 @@ export function SetupScreen({ onConnected }: Props) {
       await window.electron.setApiUrl(trimmed)
       onConnected(trimmed)
     } catch (e) {
-      setError(`Could not connect.\nMake sure the backend is running.\n\n${e instanceof Error ? e.message : String(e)}`)
+      setError(`Could not connect. Make sure the backend is running. (${e instanceof Error ? e.message : String(e)})`)
     } finally {
       setTesting(false)
     }
   }
 
   return (
-    <div className="setup">
-      <div className="setup-icon">
-        <img src="../../assets/icon.png" alt="Jobnator" />
-      </div>
-      <h1 className="setup-h">Connect to Backend</h1>
-      <p className="setup-sub">
-        Enter the same URL you'd scan with the QR code in the mobile app.
-        The backend shows it in the console on startup.
-      </p>
-      <div className="setup-card">
-        <div className="ig">
-          <label className="lbl">Backend URL</label>
-          <input
-            className="inp"
-            type="url"
-            placeholder="http://192.168.1.x:5056  or  https://yourapp.herokuapp.com"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && connect()}
-            disabled={testing}
-            autoFocus
-            style={{ userSelect: 'text' }}
-          />
-        </div>
-        {error && <div className="err-box">{error}</div>}
-        <button className="btn btn-primary" style={{ width: '100%' }} onClick={connect} disabled={testing || !url.trim()}>
-          {testing
-            ? <><span className="spinner" style={{ width: 14, height: 14 }} />Testing…</>
-            : '⚡ Connect'}
-        </button>
-        <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 14, textAlign: 'center', lineHeight: 1.5 }}>
-          Local network: include the port, e.g. <strong style={{ color: 'var(--text-secondary)' }}>:5056</strong>
-          <br />Remote (Heroku, Railway…): just the URL, no port needed
-        </p>
-      </div>
+    <div className="flex flex-1 items-center justify-center bg-background p-4">
+      <Card className="w-[450px] shadow-2xl">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-2xl shadow-lg border border-white/10">
+            <img src="../../assets/icon.png" alt="Jobnator" className="h-full w-full object-cover" />
+          </div>
+          <CardTitle className="text-2xl font-bold tracking-tight">Connect Backend</CardTitle>
+          <CardDescription>
+            Enter the API URL for your Jobnator backend instance.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Input
+              type="url"
+              placeholder="https://jobnator-backend..."
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && connect()}
+              disabled={testing}
+              autoFocus
+            />
+          </div>
+          {error && (
+            <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive font-medium border border-destructive/20">
+              {error}
+            </div>
+          )}
+        </CardContent>
+        <CardFooter className="flex flex-col gap-4">
+          <Button 
+            className="w-full" 
+            size="lg" 
+            onClick={connect} 
+            disabled={testing || !url.trim()}
+          >
+            {testing ? (
+              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Connecting...</>
+            ) : 'Connect'}
+          </Button>
+          <p className="text-xs text-center text-muted-foreground">
+            Local: <span className="font-semibold text-foreground/80">http://192.168.1.X:5056</span><br/>
+            Remote: <span className="font-semibold text-foreground/80">https://yourapp.herokuapp.com</span>
+          </p>
+        </CardFooter>
+      </Card>
     </div>
   )
 }

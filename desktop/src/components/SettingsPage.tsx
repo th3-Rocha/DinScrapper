@@ -1,62 +1,48 @@
 import { useState, useEffect } from 'react'
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { useToast } from "@/hooks/use-toast"
+import { ArrowLeft, Save, Rocket, AlertTriangle, Trash2, Loader2, MapPin, Search } from "lucide-react"
 
 interface BackendSettings {
-  keywords: string
-  location: string
-  workplaceType: number
-  scrapeIntervalMinutes: number
+  keywords: string;
+  location: string;
+  workplaceType: number;
+  scrapeIntervalMinutes: number;
 }
 
-type WorkplaceType = 1 | 2 | 3
-
-const WORKPLACE_OPTIONS: { value: WorkplaceType; label: string; icon: string; desc: string }[] = [
-  { value: 1, label: 'On-site', icon: '🏢', desc: 'Presencial' },
-  { value: 2, label: 'Remote', icon: '💻', desc: 'Remoto' },
-  { value: 3, label: 'Hybrid', icon: '🏠', desc: 'Híbrido' },
+const KEYWORD_PRESETS = [
+  { label: 'C# / .NET', value: 'title:(C# OR .NET)', strict: false },
+  { label: 'Strict C#', value: 'title:("C#" OR ".NET")', strict: true },
+  { label: 'Backend', value: 'title:(Backend)', strict: false },
+  { label: 'Frontend', value: 'title:(Frontend OR React OR Angular OR Vue)', strict: false },
 ]
 
-const INTERVAL_OPTIONS: { value: number; label: string }[] = [
-  { value: 15, label: '15 min' },
-  { value: 30, label: '30 min' },
-  { value: 60, label: '1 hora' },
-  { value: 180, label: '3 horas' },
+const WORKPLACE_OPTIONS = [
+  { value: 1, label: 'Presencial', desc: 'On-site', icon: '🏢' },
+  { value: 2, label: 'Remoto', desc: 'Remote', icon: '🏠' },
+  { value: 3, label: 'Híbrido', desc: 'Hybrid', icon: '🚗' },
 ]
 
-const KEYWORD_PRESETS: { label: string; value: string; strict?: boolean }[] = [
-  { label: 'C# / .NET (Strict)', strict: true, value: 'title:("C#" OR "C Sharp" OR "CSharp" OR ".NET" OR "ASP.NET" OR "Dotnet" OR ".NET Core")' },
-  { label: 'Node.js / TS (Strict)', strict: true, value: 'title:("Node.js" OR "Node" OR "NestJS" OR "TypeScript" OR "Express" OR "Fastify")' },
-  { label: 'Java / Spring (Strict)', strict: true, value: 'title:("Java" OR "Spring" OR "SpringBoot" OR "Kotlin")' },
-  { label: 'Python / Django (Strict)', strict: true, value: 'title:("Python" OR "Django" OR "FastAPI" OR "Flask")' },
-  { label: 'Golang / Rust (Strict)', strict: true, value: 'title:("Golang" OR "Go" OR "Rust")' },
-  { label: 'C# / .NET (Broad)', value: '("C#" OR "CSharp" OR ".NET" OR "ASP.NET" OR "Dotnet") title:("Backend" OR "Developer" OR "Engineer" OR "Software")' },
-  { label: 'Node.js / TS (Broad)', value: '("Node.js" OR "NestJS" OR "TypeScript") title:("Backend" OR "Developer" OR "Engineer" OR "Software")' },
-  { label: 'React Native / Mobile', value: 'title:("React Native" OR "Mobile" OR "iOS" OR "Android" OR "Flutter")' },
-  { label: 'Frontend (Strict)', strict: true, value: 'title:("Frontend" OR "Front-end" OR "React" OR "Vue" OR "Angular")' },
-  { label: 'Fullstack (Strict)', strict: true, value: 'title:("Fullstack" OR "Full Stack" OR "Full-Stack")' },
+const INTERVAL_OPTIONS = [
+  { value: 15, label: '15m' },
+  { value: 30, label: '30m' },
+  { value: 60, label: '1h' },
+  { value: 180, label: '3h' },
 ]
 
-interface Props {
-  onBack: () => void
-}
-
-export function SettingsPage({ onBack }: Props) {
+export function SettingsPage({ onBack }: { onBack: () => void }) {
   const [settings, setSettings] = useState<BackendSettings>({
-    keywords: '',
-    location: '',
-    workplaceType: 2,
-    scrapeIntervalMinutes: 30,
+    keywords: '', location: '', workplaceType: 2, scrapeIntervalMinutes: 30
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [scraping, setScraping] = useState(false)
-  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-
-  const showToast = (msg: string, ok = true) => {
-    setToast({ msg, ok })
-    setTimeout(() => setToast(null), 3500)
-  }
+  const { toast } = useToast()
 
   useEffect(() => {
     window.electron.fetchSettings().then((data) => {
@@ -69,9 +55,9 @@ export function SettingsPage({ onBack }: Props) {
     setSaving(true)
     try {
       await window.electron.saveSettings(settings)
-      showToast('✅ Settings saved!')
+      toast({ title: '✅ Settings saved!' })
     } catch {
-      showToast('❌ Failed to save settings', false)
+      toast({ title: '❌ Failed to save settings', variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -80,7 +66,7 @@ export function SettingsPage({ onBack }: Props) {
   const handleScrape = async () => {
     setScraping(true)
     await window.electron.triggerScrape()
-    showToast('🚀 Scrape triggered!')
+    toast({ title: '🚀 Scrape triggered!' })
     setTimeout(() => setScraping(false), 3000)
   }
 
@@ -89,167 +75,177 @@ export function SettingsPage({ onBack }: Props) {
     setDeleting(true)
     try {
       await window.electron.deleteAllJobs()
-      showToast('🗑️ All jobs deleted')
+      toast({ title: '🗑️ All jobs deleted' })
       setConfirmDelete(false)
     } catch {
-      showToast('❌ Failed to delete jobs', false)
+      toast({ title: '❌ Failed to delete jobs', variant: 'destructive' })
     } finally {
       setDeleting(false)
     }
   }
 
   if (loading) return (
-    <div className="main" style={{ alignItems: 'center', justifyContent: 'center', display: 'flex' }}>
-      <div className="spinner" style={{ width: 28, height: 28 }} />
+    <div className="flex flex-1 items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
     </div>
   )
 
   return (
-    <div className="main">
+    <div className="flex flex-1 flex-col overflow-hidden bg-background">
       {/* Header */}
-      <div className="c-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onBack} style={{ padding: '5px 10px' }}>
-            ← Back
-          </button>
+      <div className="flex items-center justify-between border-b border-border p-4 bg-card">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back
+          </Button>
           <div>
-            <div className="c-title">Settings</div>
-            <div className="c-sub">Configure your LinkedIn job search</div>
+            <h2 className="text-lg font-bold">Settings</h2>
+            <p className="text-xs text-muted-foreground">Configure your LinkedIn job search</p>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={handleScrape} disabled={scraping}>
-            {scraping ? <><span className="spinner" style={{ width: 12, height: 12 }} />Scraping…</> : '🚀 Scrape Now'}
-          </button>
-          <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>
-            {saving ? <><span className="spinner" style={{ width: 12, height: 12 }} />Saving…</> : '💾 Save Settings'}
-          </button>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={handleScrape} disabled={scraping}>
+            {scraping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Rocket className="mr-2 h-4 w-4" />}
+            {scraping ? 'Scraping...' : 'Scrape Now'}
+          </Button>
+          <Button size="sm" onClick={handleSave} disabled={saving}>
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            {saving ? 'Saving...' : 'Save Settings'}
+          </Button>
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 24 }}>
-
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
         {/* Keywords */}
-        <div className="settings-card">
-          <div className="settings-card-title">🔍 Keywords</div>
-          <p className="settings-card-desc">
-            LinkedIn search query. Use the presets below or write your own.
-          </p>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center text-base"><Search className="mr-2 h-4 w-4"/> Keywords</CardTitle>
+            <CardDescription>LinkedIn search query. Use presets or write your own.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {KEYWORD_PRESETS.map((p) => (
+                <Badge 
+                  key={p.label}
+                  variant="secondary"
+                  className={`cursor-pointer hover:bg-primary/80 ${p.strict ? 'border-yellow-500/50 text-yellow-500' : ''}`}
+                  onClick={() => setSettings((s) => ({ ...s, keywords: p.value }))}
+                >
+                  {p.strict && '★ '}{p.label}
+                </Badge>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Custom query</label>
+              <textarea
+                className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 min-h-[80px] font-mono"
+                value={settings.keywords}
+                onChange={(e) => setSettings((s) => ({ ...s, keywords: e.target.value }))}
+                placeholder='e.g. title:("C#" OR ".NET") OR "backend developer"'
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Keyword presets */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-            {KEYWORD_PRESETS.map((p) => (
-              <button
-                key={p.label}
-                className="chip"
-                style={p.strict ? { borderColor: 'rgba(234,179,8,0.4)', color: '#fbbf24' } : {}}
-                onClick={() => setSettings((s) => ({ ...s, keywords: p.value }))}
-                title={p.value}
-              >
-                {p.strict && '★ '}{p.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="ig">
-            <label className="lbl">Custom query</label>
-            <textarea
-              className="inp"
-              rows={3}
-              style={{ resize: 'vertical', fontFamily: 'monospace', fontSize: 12, lineHeight: 1.5 }}
-              value={settings.keywords}
-              onChange={(e) => setSettings((s) => ({ ...s, keywords: e.target.value }))}
-              placeholder='e.g. title:("C#" OR ".NET") OR "backend developer"'
-            />
-          </div>
-        </div>
-
-        {/* Location + Workplace */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-          <div className="settings-card">
-            <div className="settings-card-title">📍 Location</div>
-            <p className="settings-card-desc">City, state or country to search in</p>
-            <div className="ig" style={{ marginBottom: 0 }}>
-              <input
-                className="inp"
+        <div className="grid grid-cols-2 gap-6">
+          {/* Location */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center text-base"><MapPin className="mr-2 h-4 w-4"/> Location</CardTitle>
+              <CardDescription>City, state or country</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Input
                 type="text"
                 placeholder="e.g. Brazil, São Paulo, Remote"
                 value={settings.location}
                 onChange={(e) => setSettings((s) => ({ ...s, location: e.target.value }))}
               />
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
-          <div className="settings-card">
-            <div className="settings-card-title">🏢 Workplace Type</div>
-            <p className="settings-card-desc">Filter by work arrangement</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {WORKPLACE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setSettings((s) => ({ ...s, workplaceType: opt.value }))}
-                  className={`workplace-opt ${settings.workplaceType === opt.value ? 'workplace-opt-active' : ''}`}
-                >
-                  <span style={{ fontSize: 18 }}>{opt.icon}</span>
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{opt.label}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{opt.desc}</div>
+          {/* Workplace Type */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center text-base">🏢 Workplace Type</CardTitle>
+              <CardDescription>Filter by work arrangement</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col gap-2">
+                {WORKPLACE_OPTIONS.map((opt) => (
+                  <div
+                    key={opt.value}
+                    onClick={() => setSettings((s) => ({ ...s, workplaceType: opt.value }))}
+                    className={`flex items-center p-3 rounded-lg border cursor-pointer transition-colors ${
+                      settings.workplaceType === opt.value 
+                        ? 'border-primary bg-primary/10' 
+                        : 'border-border hover:bg-muted'
+                    }`}
+                  >
+                    <span className="text-xl mr-3">{opt.icon}</span>
+                    <div className="flex-1">
+                      <div className="text-sm font-semibold">{opt.label}</div>
+                      <div className="text-xs text-muted-foreground">{opt.desc}</div>
+                    </div>
+                    {settings.workplaceType === opt.value && (
+                      <div className="text-primary text-sm font-bold">✓</div>
+                    )}
                   </div>
-                  {settings.workplaceType === opt.value && (
-                    <span style={{ marginLeft: 'auto', color: '#4ade80', fontSize: 14 }}>✓</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Scrape interval */}
-        <div className="settings-card">
-          <div className="settings-card-title">⏱ Auto-Scrape Interval</div>
-          <p className="settings-card-desc">How often the backend automatically scrapes LinkedIn</p>
-          <div className="chips">
-            {INTERVAL_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                className={`chip ${settings.scrapeIntervalMinutes === opt.value ? 'on' : ''}`}
-                onClick={() => setSettings((s) => ({ ...s, scrapeIntervalMinutes: opt.value }))}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">⏱ Auto-Scrape Interval</CardTitle>
+            <CardDescription>How often the backend automatically scrapes LinkedIn</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {INTERVAL_OPTIONS.map((opt) => (
+                <Badge
+                  key={opt.value}
+                  variant={settings.scrapeIntervalMinutes === opt.value ? 'default' : 'secondary'}
+                  className="cursor-pointer hover:bg-primary/80"
+                  onClick={() => setSettings((s) => ({ ...s, scrapeIntervalMinutes: opt.value }))}
+                >
+                  {opt.label}
+                </Badge>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Danger zone */}
-        <div className="settings-card" style={{ borderColor: 'rgba(248,113,113,0.15)' }}>
-          <div className="settings-card-title" style={{ color: 'var(--danger)' }}>⚠️ Danger Zone</div>
-          <p className="settings-card-desc">Permanently delete all scraped jobs from the database. Cannot be undone.</p>
-          <button
-            className={`btn btn-sm ${confirmDelete ? 'btn-danger' : 'btn-ghost'}`}
-            onClick={handleDeleteAll}
-            disabled={deleting}
-          >
-            {deleting
-              ? <><span className="spinner" style={{ width: 12, height: 12 }} />Deleting…</>
-              : confirmDelete
-                ? '⚠️ Click again to confirm'
-                : '🗑️ Delete All Jobs'}
-          </button>
-          {confirmDelete && (
-            <button
-              className="btn btn-ghost btn-sm"
-              style={{ marginLeft: 8 }}
-              onClick={() => setConfirmDelete(false)}
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardHeader>
+            <CardTitle className="flex items-center text-base text-destructive"><AlertTriangle className="mr-2 h-4 w-4"/> Danger Zone</CardTitle>
+            <CardDescription>Permanently delete all scraped jobs. Cannot be undone.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex gap-2">
+            <Button
+              variant={confirmDelete ? "destructive" : "outline"}
+              className={confirmDelete ? "" : "text-destructive hover:bg-destructive/10"}
+              onClick={handleDeleteAll}
+              disabled={deleting}
             >
-              Cancel
-            </button>
-          )}
-        </div>
-
+              {deleting ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Deleting...</>
+              ) : confirmDelete ? (
+                '⚠️ Click again to confirm'
+              ) : (
+                <><Trash2 className="mr-2 h-4 w-4"/> Delete All Jobs</>
+              )}
+            </Button>
+            {confirmDelete && (
+              <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            )}
+          </CardContent>
+        </Card>
       </div>
-
-      {toast && <div className={`toast ${toast.ok ? 'ok' : 'err'}`}>{toast.msg}</div>}
     </div>
   )
 }
