@@ -28,8 +28,16 @@ Panel {
   property bool isScraping: false
   property bool loadingJobs: false
 
+  // Scraper config
+  property string sKeywords: ""
+  property string sLocation: ""
+  property int sWorkplaceType: 2
+  property int sInterval: 30
+  property bool loadingSettings: false
+  property bool savingSettings: false
+
   property var allJobs: []
-  property string activeTab: "LOCAL" // "LOCAL", "ENGLISH", "UNDEFINED", "ALL"
+  property string activeTab: "LOCAL" // "LOCAL", "ENGLISH", "UNDEFINED", "ALL", "SETTINGS"
   readonly property int jobCount: allJobs.length
 
   // Tab counts
@@ -58,6 +66,7 @@ Panel {
   // Filtered list
   readonly property var displayedJobs: {
     if (activeTab === "ALL") return allJobs
+    if (activeTab === "SETTINGS") return []
     var res = []
     for (var i = 0; i < allJobs.length; i++) {
       var j = allJobs[i]
@@ -95,6 +104,7 @@ Panel {
       root.urlDraft = root.apiUrl
       root.setupMode = false
       refresh()
+      fetchSettings()
     } else {
       root.apiUrl = ""
       root.setupMode = true
@@ -125,6 +135,31 @@ Panel {
     root.loadingJobs = true
     jobsProc.command = ["curl", "-s", "--max-time", "10", root.apiUrl + "/api/jobs"]
     jobsProc.running = true
+  }
+
+  function fetchSettings() {
+    if (!root.hasUrl) return
+    root.loadingSettings = true
+    fetchSettingsProc.command = ["curl", "-s", "--max-time", "10", root.apiUrl + "/api/settings"]
+    fetchSettingsProc.running = true
+  }
+
+  function saveScraperSettings() {
+    if (!root.hasUrl) return
+    root.savingSettings = true
+    var payload = JSON.stringify({
+      keywords: root.sKeywords,
+      location: root.sLocation,
+      workplaceType: root.sWorkplaceType,
+      scrapeIntervalMinutes: root.sInterval
+    })
+    saveSettingsProc.command = [
+      "curl", "-s", "-X", "POST",
+      "-H", "Content-Type: application/json",
+      "-d", payload,
+      root.apiUrl + "/api/settings"
+    ]
+    saveSettingsProc.running = true
   }
 
   function triggerScrape() {
@@ -158,6 +193,7 @@ Panel {
             root.statusError = ""
             persistSettings()
             refresh()
+            fetchSettings()
             return
           }
         } catch (e) {}
@@ -188,10 +224,41 @@ Panel {
   }
 
   Process {
+    id: fetchSettingsProc
+    stdout: StdioCollector {
+      id: fetchSettingsOut
+      waitForEnd: true
+      onStreamFinished: {
+        var raw = String(text || "").trim()
+        if (raw === "") return
+        try {
+          var parsed = JSON.parse(raw)
+          if (parsed && typeof parsed.keywords === "string") {
+            root.sKeywords = parsed.keywords
+            root.sLocation = parsed.location
+            root.sWorkplaceType = parsed.workplaceType
+            root.sInterval = parsed.scrapeIntervalMinutes
+          }
+        } catch (e) {}
+      }
+    }
+    onExited: function() {
+      root.loadingSettings = false
+    }
+  }
+
+  Process {
+    id: saveSettingsProc
+    onExited: function(code) {
+      root.savingSettings = false
+      if (code === 0) fetchSettings() // Refresh to confirm
+    }
+  }
+
+  Process {
     id: scrapeProc
     onExited: function() {
       root.isScraping = false
-      // Poll jobs after scrape trigger
       Qt.callLater(function() { refresh() })
     }
   }
@@ -210,7 +277,6 @@ Panel {
     onLoadFailed: root.loadSettingsFromText("")
   }
 
-  // Background timer to poll jobs every 2 minutes when connected
   Timer {
     interval: 120000
     repeat: true
@@ -218,27 +284,17 @@ Panel {
     onTriggered: root.refresh()
   }
 
-  // Component icon for PanelHero
   Component {
     id: jobnatorIcon
-    Rectangle {
-      width: Style.space(24)
-      height: Style.space(24)
-      radius: Style.space(6)
+    Text {
+      text: "J"
+      font.family: root.contentFontFamily
+      font.pixelSize: Style.space(24)
+      font.bold: true
       color: Color.accent
-
-      Text {
-        anchors.centerIn: parent
-        text: "J"
-        font.family: root.contentFontFamily
-        font.pixelSize: Style.space(16)
-        font.bold: true
-        color: Color.background
-      }
     }
   }
 
-  // ---- UI Panel
   KeyboardPanel {
     id: panel
     anchorItem: root.anchorItem
@@ -247,8 +303,8 @@ Panel {
     open: root.opened
     focusTarget: keyCatcher
 
-    contentWidth: panel.fittedContentWidth(Style.space(460))
-    contentHeight: panel.fittedContentHeight(panelColumn.implicitHeight, Style.space(640))
+    contentWidth: panel.fittedContentWidth(Style.space(480))
+    contentHeight: panel.fittedContentHeight(panelColumn.implicitHeight, Style.space(680))
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -261,7 +317,6 @@ Panel {
         width: parent.width
         spacing: Style.space(12)
 
-        // Hero Header
         PanelHero {
           width: parent.width
           iconComponent: jobnatorIcon
@@ -278,7 +333,7 @@ Panel {
         }
 
         // ==========================================
-        // VIEW 1: URL SETUP (se não tem URL ou editando)
+        // VIEW 1: URL SETUP
         // ==========================================
         Column {
           width: parent.width
@@ -345,14 +400,13 @@ Panel {
         }
 
         // ==========================================
-        // VIEW 2: JOBS DASHBOARD ("segue o baile")
+        // VIEW 2: DASHBOARD
         // ==========================================
         Column {
           width: parent.width
           visible: root.hasUrl && !root.setupMode
           spacing: Style.space(10)
 
-          // Action bar
           Row {
             width: parent.width
             spacing: Style.space(6)
@@ -373,7 +427,6 @@ Panel {
 
             Button {
               text: "⚙ URL"
-              tooltipText: "Change backend URL"
               onClicked: {
                 root.urlDraft = root.apiUrl
                 root.statusError = ""
@@ -382,7 +435,6 @@ Panel {
             }
           }
 
-          // Tabs
           Row {
             width: parent.width
             spacing: Style.space(6)
@@ -392,28 +444,104 @@ Panel {
               selected: root.activeTab === "LOCAL"
               onClicked: root.activeTab = "LOCAL"
             }
-
             Button {
               text: "EN (" + root.countEnglish + ")"
               selected: root.activeTab === "ENGLISH"
               onClicked: root.activeTab = "ENGLISH"
             }
-
             Button {
               text: "Indefinido (" + root.countUndefined + ")"
               selected: root.activeTab === "UNDEFINED"
               onClicked: root.activeTab = "UNDEFINED"
             }
-
             Button {
               text: "All (" + root.jobCount + ")"
               selected: root.activeTab === "ALL"
               onClicked: root.activeTab = "ALL"
             }
+            Item { width: Style.space(2); height: 1 }
+            Button {
+              text: "Settings"
+              selected: root.activeTab === "SETTINGS"
+              onClicked: root.activeTab = "SETTINGS"
+            }
           }
 
-          // Jobs Scroll List
+          // ---- Scraper Settings View
+          Column {
+            width: parent.width
+            visible: root.activeTab === "SETTINGS"
+            spacing: Style.space(12)
+
+            Text {
+              text: "Scraper Configuration"
+              font.family: root.contentFontFamily
+              font.pixelSize: Style.font.headingSmall
+              font.bold: true
+              color: root.contentForeground
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(4)
+              Text { text: "Keywords"; font.pixelSize: Style.font.bodySmall; color: Qt.darker(root.contentForeground, 1.2) }
+              TextField {
+                width: parent.width
+                text: root.sKeywords
+                onTextChanged: root.sKeywords = text
+              }
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(4)
+              Text { text: "Location"; font.pixelSize: Style.font.bodySmall; color: Qt.darker(root.contentForeground, 1.2) }
+              TextField {
+                width: parent.width
+                text: root.sLocation
+                onTextChanged: root.sLocation = text
+              }
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(4)
+              Text { text: "Workplace Type (1=On-site, 2=Remote, 3=Hybrid)"; font.pixelSize: Style.font.bodySmall; color: Qt.darker(root.contentForeground, 1.2) }
+              TextField {
+                width: parent.width
+                text: String(root.sWorkplaceType)
+                onTextChanged: {
+                  var v = parseInt(text)
+                  if (!isNaN(v)) root.sWorkplaceType = v
+                }
+              }
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(4)
+              Text { text: "Interval (minutes)"; font.pixelSize: Style.font.bodySmall; color: Qt.darker(root.contentForeground, 1.2) }
+              TextField {
+                width: parent.width
+                text: String(root.sInterval)
+                onTextChanged: {
+                  var v = parseInt(text)
+                  if (!isNaN(v)) root.sInterval = v
+                }
+              }
+            }
+
+            Button {
+              text: root.savingSettings ? "Saving..." : "Save Settings"
+              bordered: true
+              accent: Color.accent
+              onClicked: root.saveScraperSettings()
+            }
+          }
+
+          // ---- Jobs View
           ScrollView {
+            visible: root.activeTab !== "SETTINGS"
             width: parent.width
             height: Style.space(420)
             clip: true
@@ -437,11 +565,10 @@ Panel {
 
               Repeater {
                 model: root.displayedJobs
-
-                delegate: Rectangle {
+                delegate: BorderSurface {
                   id: jobItem
-                  width: parent.width
-                  implicitHeight: cardContent.implicitHeight + Style.space(16)
+                  width: ListView.view ? ListView.view.width : parent.width
+                  implicitHeight: cardContent.implicitHeight + Style.space(20)
                   radius: Style.cornerRadius
                   color: mouseArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
                   border.color: modelData.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
@@ -457,15 +584,15 @@ Panel {
 
                   Column {
                     id: cardContent
-                    anchors.fill: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
                     anchors.margins: Style.space(10)
                     spacing: Style.space(4)
 
-                    // Title + Easy apply tag
                     Row {
                       width: parent.width
                       spacing: Style.space(6)
-
                       Text {
                         width: parent.width - (modelData.isEasyApply ? Style.space(80) : 0)
                         text: modelData.title || "Untitled"
@@ -475,9 +602,8 @@ Panel {
                         color: root.contentForeground
                         elide: Text.ElideRight
                       }
-
                       Rectangle {
-                        visible: modelData.isEasyApply
+                        visible: Boolean(modelData.isEasyApply)
                         width: Style.space(70)
                         height: Style.space(18)
                         radius: Style.space(4)
@@ -492,7 +618,6 @@ Panel {
                       }
                     }
 
-                    // Company & Location
                     Text {
                       width: parent.width
                       text: (modelData.company || "Unknown Company") + (modelData.location ? " • " + modelData.location : "")
@@ -502,10 +627,8 @@ Panel {
                       elide: Text.ElideRight
                     }
 
-                    // Meta row: Workplace & time posted
                     Row {
                       spacing: Style.space(6)
-
                       Rectangle {
                         visible: Boolean(modelData.workplaceType)
                         width: workplaceText.implicitWidth + Style.space(10)
@@ -520,7 +643,6 @@ Panel {
                           color: root.contentForeground
                         }
                       }
-
                       Rectangle {
                         visible: Boolean(modelData.timePosted)
                         width: timeText.implicitWidth + Style.space(10)

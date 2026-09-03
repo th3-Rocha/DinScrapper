@@ -98,32 +98,13 @@ BarWidget {
       spacing: Style.space(4)
 
       // Stylized uppercase "J" icon
-      Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        width: Style.space(16)
-        height: Style.space(16)
-        radius: Style.space(4)
-        color: root.hasUrl ? (root.bar ? root.bar.barForeground : Color.foreground) : Qt.rgba(0.5, 0.5, 0.5, 0.35)
-
-        Text {
-          anchors.centerIn: parent
-          text: "J"
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.space(11)
-          font.bold: true
-          color: root.hasUrl ? (root.bar ? root.bar.barBackground : Color.background) : Color.foreground
-        }
-      }
-
-      // Count badge if connected and has jobs
       Text {
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.hasUrl && root.jobCount > 0
-        text: String(root.jobCount)
-        color: root.bar ? root.bar.barForeground : Color.foreground
+        text: "J"
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
-        font.pixelSize: Style.bar.iconFont
-        renderType: Text.NativeRendering
+        font.pixelSize: Style.space(16)
+        font.bold: true
+        color: root.hasUrl ? (root.bar ? root.bar.barForeground : Color.foreground) : Qt.rgba(0.5, 0.5, 0.5, 0.35)
       }
     }
 
