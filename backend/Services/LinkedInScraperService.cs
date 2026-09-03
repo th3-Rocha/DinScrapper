@@ -333,13 +333,26 @@ public class LinkedInScraperService : BackgroundService
                     var topCardEl = await detailPage.QuerySelectorAsync(".top-card-layout");
                     string topText = topCardEl != null ? await topCardEl.InnerTextAsync() : "";
 
-                    var applyBtnEl = await detailPage.QuerySelectorAsync(".jobs-apply-button--top-card button, .jobs-apply-button, .jobs-s-apply button");
+                    var applyBtnEl = await detailPage.QuerySelectorAsync(".jobs-apply-button--top-card button, .jobs-apply-button, .jobs-s-apply button, a.jobs-apply-button");
                     string applyText = applyBtnEl != null ? await applyBtnEl.InnerTextAsync() : "";
+                    
+                    // Verificamos se o botão de apply é um link (<a>) em vez de um botão real, o que geralmente indica roteamento externo
+                    bool isOutboundLink = false;
+                    if (applyBtnEl != null)
+                    {
+                        var tagName = await applyBtnEl.EvaluateAsync<string>("el => el.tagName.toLowerCase()");
+                        if (tagName == "a") isOutboundLink = true;
+                    }
 
-                    bool easyApply = topText.Contains("Candidatura simplificada", StringComparison.OrdinalIgnoreCase) ||
+                    bool easyApply = !isOutboundLink && (
+                                     topText.Contains("Candidatura simplificada", StringComparison.OrdinalIgnoreCase) ||
                                      topText.Contains("Easy Apply", StringComparison.OrdinalIgnoreCase) ||
+                                     topText.Contains("Candidatura semplice", StringComparison.OrdinalIgnoreCase) ||
+                                     topText.Contains("Solicitud sencilla", StringComparison.OrdinalIgnoreCase) ||
                                      applyText.Contains("simplificada", StringComparison.OrdinalIgnoreCase) ||
-                                     applyText.Contains("Easy Apply", StringComparison.OrdinalIgnoreCase);
+                                     applyText.Contains("Easy Apply", StringComparison.OrdinalIgnoreCase) ||
+                                     applyText.Contains("semplice", StringComparison.OrdinalIgnoreCase) ||
+                                     applyText.Contains("sencilla", StringComparison.OrdinalIgnoreCase));
 
                     var criteria = await detailPage.QuerySelectorAllAsync(".description__job-criteria-item");
                     string empType = "";
@@ -410,17 +423,14 @@ public class LinkedInScraperService : BackgroundService
                     string jsonLd = jsonLdEl != null ? await jsonLdEl.InnerTextAsync() : "";
                     bool isTelecommute = jsonLd.Contains("\"jobLocationType\":\"TELECOMMUTE\"") || jsonLd.Contains("\"jobLocationType\": \"TELECOMMUTE\"");
 
-                    if (isTelecommute)
-                    {
-                        wpLabelReal = "Remoto";
-                    }
-                    else if (topTextLow.Contains("remoto") || topTextLow.Contains("remote") || topTextLow.Contains("smart working"))
-                    {
-                        wpLabelReal = "Remoto";
-                    }
-                    else if (topTextLow.Contains("híbrido") || topTextLow.Contains("hybrid") || topTextLow.Contains("hibrido") || topTextLow.Contains("ibrido"))
+                    // Se o texto explicitamente disser que é híbrido, ele tem precedência
+                    if (topTextLow.Contains("híbrido") || topTextLow.Contains("hybrid") || topTextLow.Contains("hibrido") || topTextLow.Contains("ibrido"))
                     {
                         wpLabelReal = "Híbrido";
+                    }
+                    else if (isTelecommute || topTextLow.Contains("remoto") || topTextLow.Contains("remote") || topTextLow.Contains("smart working"))
+                    {
+                        wpLabelReal = "Remoto";
                     }
                     else if (topTextLow.Contains("presencial") || topTextLow.Contains("on-site") || topTextLow.Contains("onsite") || topTextLow.Contains("in sede"))
                     {
