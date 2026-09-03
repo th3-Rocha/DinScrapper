@@ -37,7 +37,7 @@ Panel {
   property bool savingSettings: false
   property bool pluginAutoOpenChrome: false
 
-  property var seenJobIds: []
+  property var seenJobMap: ({})
   property var appliedJobIds: []
 
   // ---- Raw jobs storage (JS array, just for counting/filtering)
@@ -75,6 +75,7 @@ Panel {
 
   function open() {
     root.controller.show()
+    root.refresh() // Auto-refresh when opening panel
   }
 
   function close() {
@@ -194,6 +195,7 @@ Panel {
     if (!root.hasUrl) return
     clearJobsProc.command = ["curl", "-s", "-X", "DELETE", "--max-time", "10", root.apiUrl + "/api/jobs"]
     clearJobsProc.running = true
+    root.seenJobMap = {} // Clear seen jobs too!
   }
 
   function setPluginAutoOpen(val) {
@@ -240,31 +242,27 @@ Panel {
           var parsed = JSON.parse(raw)
           if (Array.isArray(parsed)) {
             // Standalone auto-open logic
-            if (root.seenJobIds.length === 0) {
-              // Initial load: populate seenJobIds without opening
-              var initialIds = []
-              for (var i = 0; i < parsed.length; i++) initialIds.push(parsed[i].id)
-              root.seenJobIds = initialIds
-            } else {
-              // Subsequent load: check for new jobs
-              var newSeenIds = root.seenJobIds.slice() // copy array
-              for (var i = 0; i < parsed.length; i++) {
-                var job = parsed[i]
-                if (root.seenJobIds.indexOf(job.id) === -1) {
-                  // This is a new job!
-                  newSeenIds.push(job.id)
-                  
-                  // Auto-open if enabled and job is LOCAL
-                  if (root.pluginAutoOpenChrome && !job.isEnglish && !job.isUndefined && job.link) {
-                    var proc = Qt.createQmlObject('import Quickshell.Io; Process { command: ["google-chrome-stable", "' + job.link + '"] }', root)
-                    proc.running = true
-                  }
+            var map = root.seenJobMap
+            var isInitial = Object.keys(map).length === 0
+            
+            for (var i = 0; i < parsed.length; i++) {
+              var job = parsed[i]
+              var jobIdStr = String(job.id)
+              
+              if (!map[jobIdStr]) {
+                map[jobIdStr] = true
+                
+                // Auto-open if enabled, not initial load, and job is LOCAL
+                if (!isInitial && root.pluginAutoOpenChrome && !job.isEnglish && !job.isUndefined && job.link) {
+                  var proc = Qt.createQmlObject('import Quickshell.Io; Process { command: ["google-chrome-stable", "' + job.link + '"] }', root)
+                  proc.running = true
                 }
               }
-              root.seenJobIds = newSeenIds // update with new ids
             }
+            root.seenJobMap = map
             
-            root.allJobsRaw = parsed  // triggers onAllJobsRawChanged -> rebuildDisplayed()
+            root.allJobsRaw = [] // Force QML reactivity
+            root.allJobsRaw = parsed
           }
         } catch (e) {}
       }
