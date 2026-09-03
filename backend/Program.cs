@@ -47,10 +47,8 @@ app.UseCors("AllowAll");
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5056";
 app.Urls.Add($"http://0.0.0.0:{port}");
 
-// Generate QR Code on startup
 var (qrImage, qrAscii) = QrCodeGenerator.GenerateQrCode();
 
-// Map Endpoints
 app.MapJobEndpoints();
 app.MapSettingsEndpoints();
 app.MapScraperEndpoints();

@@ -9,12 +9,10 @@ public class AppDbContext : DbContext
 
     public DbSet<JobListing> Jobs => Set<JobListing>();
 
-    // 🟢 ADICIONE ESTA LINHA AQUI:
     public DbSet<SearchSettings> SearchSettings => Set<SearchSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Garante que a coluna Link seja única (Unique Constraint)
         modelBuilder.Entity<JobListing>()
             .HasIndex(j => j.Link)
             .IsUnique();
