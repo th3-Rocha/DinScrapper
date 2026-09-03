@@ -38,6 +38,7 @@ Panel {
   property bool pluginAutoOpenChrome: false
 
   property var seenJobIds: []
+  property var appliedJobIds: []
 
   // ---- Raw jobs storage (JS array, just for counting/filtering)
   property var allJobsRaw: []
@@ -98,6 +99,9 @@ Panel {
     if (parsed.pluginAutoOpenChrome !== undefined) {
       root.pluginAutoOpenChrome = parsed.pluginAutoOpenChrome
     }
+    if (Array.isArray(parsed.appliedJobIds)) {
+      root.appliedJobIds = parsed.appliedJobIds
+    }
 
     if (typeof parsed.apiUrl === "string" && parsed.apiUrl.trim() !== "") {
       root.apiUrl = parsed.apiUrl.trim().replace(/\/$/, "")
@@ -114,8 +118,18 @@ Panel {
   function persistSettings() {
     settingsFile.setText(JSON.stringify({
       apiUrl: root.apiUrl,
-      pluginAutoOpenChrome: root.pluginAutoOpenChrome
+      pluginAutoOpenChrome: root.pluginAutoOpenChrome,
+      appliedJobIds: root.appliedJobIds
     }, null, 2) + "\n")
+  }
+
+  function toggleApplied(jobId) {
+    var arr = root.appliedJobIds.slice()
+    var idx = arr.indexOf(jobId)
+    if (idx === -1) arr.push(jobId)
+    else arr.splice(idx, 1)
+    root.appliedJobIds = arr
+    persistSettings()
   }
 
   function testAndConnect(targetUrl) {
@@ -620,19 +634,29 @@ Panel {
             footer: Item { height: Style.space(8) }
 
             delegate: BorderSurface {
+              property bool isApplied: root.appliedJobIds.indexOf(model.id) !== -1
+
               width: jobsList.width
               height: cardContent.implicitHeight + Style.space(20)
               radius: Style.cornerRadius
-              color: jobMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-              border.color: model.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
+              color: isApplied ? Qt.rgba(1, 1, 1, 0.02) : (jobMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04))
+              border.color: model.isEasyApply && !isApplied ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
               border.width: 1
+              opacity: isApplied ? 0.6 : 1.0
 
               MouseArea {
                 id: jobMouse
                 anchors.fill: parent
                 hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.openJobLink(model.link)
+                onClicked: function(mouse) {
+                  if (mouse.button === Qt.RightButton) {
+                    root.toggleApplied(model.id)
+                  } else {
+                    root.openJobLink(model.link)
+                  }
+                }
               }
 
               Column {
@@ -652,6 +676,7 @@ Panel {
                     font.family: root.contentFontFamily
                     font.pixelSize: Style.font.headingSmall
                     font.bold: true
+                    font.strikeout: isApplied
                     color: root.contentForeground
                     elide: Text.ElideRight
                   }
@@ -676,6 +701,7 @@ Panel {
                   text: (model.company || "Unknown Company") + (model.location ? " • " + model.location : "")
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.bodySmall
+                  font.strikeout: isApplied
                   color: Qt.darker(root.contentForeground, 1.25)
                   elide: Text.ElideRight
                 }
