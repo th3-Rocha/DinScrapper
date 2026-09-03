@@ -35,6 +35,7 @@ Panel {
   property int sInterval: 30
   property bool loadingSettings: false
   property bool savingSettings: false
+  property bool electronAutoOpen: false
 
   property var allJobs: []
   property string activeTab: "LOCAL" // "LOCAL", "ENGLISH", "UNDEFINED", "ALL", "SETTINGS"
@@ -79,6 +80,7 @@ Panel {
 
   function open() {
     root.controller.show()
+    getAutoOpenProc.running = true
   }
 
   function close() {
@@ -105,6 +107,7 @@ Panel {
       root.setupMode = false
       refresh()
       fetchSettings()
+      getAutoOpenProc.running = true
     } else {
       root.apiUrl = ""
       root.setupMode = true
@@ -173,6 +176,18 @@ Panel {
     if (!link) return
     openLinkProc.command = ["google-chrome-stable", link]
     openLinkProc.running = true
+  }
+
+  function clearJobs() {
+    if (!root.hasUrl) return
+    clearJobsProc.command = ["curl", "-s", "-X", "DELETE", "--max-time", "10", root.apiUrl + "/api/jobs"]
+    clearJobsProc.running = true
+  }
+
+  function setElectronAutoOpen(val) {
+    setAutoOpenProc.targetVal = val
+    setAutoOpenProc.command = ["sh", "-c", "jq '.autoOpenChrome = " + (val ? "true" : "false") + "' ~/.config/jobnator-desktop/store.json > /tmp/jobnator_store.json && mv /tmp/jobnator_store.json ~/.config/jobnator-desktop/store.json"]
+    setAutoOpenProc.running = true
   }
 
   // ---- Processes
@@ -265,6 +280,35 @@ Panel {
 
   Process {
     id: openLinkProc
+  }
+
+  Process {
+    id: clearJobsProc
+    onExited: function() {
+      Qt.callLater(function() { refresh() })
+    }
+  }
+
+  Process {
+    id: getAutoOpenProc
+    command: ["jq", "-r", ".autoOpenChrome", "/home/rocha/.config/jobnator-desktop/store.json"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var res = String(text || "").trim()
+        root.electronAutoOpen = (res === "true")
+      }
+    }
+  }
+
+  Process {
+    id: setAutoOpenProc
+    property bool targetVal: false
+    onExited: function(code) {
+      if (code === 0) {
+        root.electronAutoOpen = targetVal
+      }
+    }
   }
 
   FileView {
@@ -426,6 +470,11 @@ Panel {
             Item { width: Style.space(8); height: 1 }
 
             Button {
+              text: "🗑 Clear"
+              onClicked: root.clearJobs()
+            }
+
+            Button {
               text: "⚙ URL"
               onClicked: {
                 root.urlDraft = root.apiUrl
@@ -528,6 +577,22 @@ Panel {
                   var v = parseInt(text)
                   if (!isNaN(v)) root.sInterval = v
                 }
+              }
+            }
+
+            Row {
+              spacing: Style.space(8)
+              Text { 
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Auto-Open Chrome (Daemon):"
+                font.pixelSize: Style.font.bodySmall
+                color: root.contentForeground
+              }
+              Button {
+                text: root.electronAutoOpen ? "ON" : "OFF"
+                accent: root.electronAutoOpen ? Color.accent : "transparent"
+                bordered: true
+                onClicked: root.setElectronAutoOpen(!root.electronAutoOpen)
               }
             }
 
