@@ -37,46 +37,39 @@ Panel {
   property bool savingSettings: false
   property bool electronAutoOpen: false
 
-  property var allJobs: []
-  property string activeTab: "LOCAL" // "LOCAL", "ENGLISH", "UNDEFINED", "ALL", "SETTINGS"
-  readonly property int jobCount: allJobs.length
 
-  // Tab counts
+  // ---- Raw jobs storage (JS array, just for counting/filtering)
+  property var allJobsRaw: []
+  property string activeTab: "LOCAL" // "LOCAL", "ENGLISH", "UNDEFINED", "ALL", "SETTINGS"
+
+  readonly property int jobCount: allJobsRaw.length
   readonly property int countLocal: {
-    var c = 0
-    for (var i = 0; i < allJobs.length; i++) {
-      if (!allJobs[i].isEnglish && !allJobs[i].isUndefined) c++
-    }
-    return c
+    var c = 0; for (var i = 0; i < allJobsRaw.length; i++) { if (!allJobsRaw[i].isEnglish && !allJobsRaw[i].isUndefined) c++ } return c
   }
   readonly property int countEnglish: {
-    var c = 0
-    for (var i = 0; i < allJobs.length; i++) {
-      if (allJobs[i].isEnglish) c++
-    }
-    return c
+    var c = 0; for (var i = 0; i < allJobsRaw.length; i++) { if (allJobsRaw[i].isEnglish) c++ } return c
   }
   readonly property int countUndefined: {
-    var c = 0
-    for (var i = 0; i < allJobs.length; i++) {
-      if (allJobs[i].isUndefined) c++
-    }
-    return c
+    var c = 0; for (var i = 0; i < allJobsRaw.length; i++) { if (allJobsRaw[i].isUndefined) c++ } return c
   }
 
-  // Filtered list
-  readonly property var displayedJobs: {
-    if (activeTab === "ALL") return allJobs
-    if (activeTab === "SETTINGS") return []
-    var res = []
-    for (var i = 0; i < allJobs.length; i++) {
-      var j = allJobs[i]
-      if (activeTab === "LOCAL" && !j.isEnglish && !j.isUndefined) res.push(j)
-      else if (activeTab === "ENGLISH" && j.isEnglish) res.push(j)
-      else if (activeTab === "UNDEFINED" && j.isUndefined) res.push(j)
+  // ---- Native ListModel for ListView (always reactive)
+  ListModel { id: displayedModel }
+
+  function rebuildDisplayed() {
+    displayedModel.clear()
+    if (activeTab === "SETTINGS") return
+    for (var i = 0; i < allJobsRaw.length; i++) {
+      var j = allJobsRaw[i]
+      if (activeTab === "ALL") { displayedModel.append(j); continue }
+      if (activeTab === "LOCAL" && !j.isEnglish && !j.isUndefined) displayedModel.append(j)
+      else if (activeTab === "ENGLISH" && j.isEnglish) displayedModel.append(j)
+      else if (activeTab === "UNDEFINED" && j.isUndefined) displayedModel.append(j)
     }
-    return res
   }
+
+  onAllJobsRawChanged: rebuildDisplayed()
+  onActiveTabChanged: rebuildDisplayed()
 
   function open() {
     root.controller.show()
@@ -228,8 +221,7 @@ Panel {
         try {
           var parsed = JSON.parse(raw)
           if (Array.isArray(parsed)) {
-            root.allJobs = []         // force QML to detect the change
-            root.allJobs = parsed
+            root.allJobsRaw = parsed  // triggers onAllJobsRawChanged -> rebuildDisplayed()
           }
         } catch (e) {}
       }
@@ -367,7 +359,7 @@ Panel {
           iconComponent: jobnatorIcon
           title: "Jobnator"
           meta: root.hasUrl
-            ? (root.allJobs.length + " jobs loaded · " + (root.apiUrl.length > 32 ? root.apiUrl.substring(0, 32) + "…" : root.apiUrl))
+            ? (root.allJobsRaw.length + " jobs loaded · " + (root.apiUrl.length > 32 ? root.apiUrl.substring(0, 32) + "…" : root.apiUrl))
             : "Connect to your LinkedIn Scraper backend"
           foreground: root.contentForeground
           fontFamily: root.contentFontFamily
@@ -613,7 +605,7 @@ Panel {
             height: Style.space(420)
             clip: true
             spacing: Style.space(8)
-            model: root.displayedJobs
+            model: displayedModel
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
             footer: Item { height: Style.space(8) }
