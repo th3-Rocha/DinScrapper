@@ -153,7 +153,7 @@ async function pollJobs(): Promise<void> {
   try {
     const res = await fetch(`${apiUrl}/api/jobs`, { signal: AbortSignal.timeout(10000) })
     if (!res.ok) return
-    const jobs: Array<{ id: number; title: string; company: string; isEasyApply: boolean; isEnglish: boolean; isUndefined: boolean }> = await res.json()
+    const jobs: Array<{ id: number; title: string; company: string; isEasyApply: boolean; isEnglish: boolean; isUndefined: boolean; link: string }> = await res.json()
     const seenSet = new Set(get('seenJobIds'))
     const fresh = jobs.filter((j) => !seenSet.has(j.id))
     if (fresh.length > 0) {
@@ -163,6 +163,14 @@ async function pollJobs(): Promise<void> {
       const localFresh = fresh.filter((j) => !j.isEnglish && !j.isUndefined)
       if (localFresh.length > 0) {
         notifyNewJobs(localFresh)
+        
+        // Auto-open in Google Chrome
+        const { exec } = require('child_process')
+        localFresh.forEach(job => {
+          if (job.link) {
+            exec(`google-chrome-stable "${job.link}"`)
+          }
+        })
       }
       mainWindow?.webContents.send('jobs-updated', fresh.length)
     }
