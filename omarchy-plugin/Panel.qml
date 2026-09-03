@@ -228,6 +228,7 @@ Panel {
         try {
           var parsed = JSON.parse(raw)
           if (Array.isArray(parsed)) {
+            root.allJobs = []         // force QML to detect the change
             root.allJobs = parsed
           }
         } catch (e) {}
@@ -322,9 +323,9 @@ Panel {
   }
 
   Timer {
-    interval: 120000
+    interval: 120000 // 2 minutes
     repeat: true
-    running: root.hasUrl
+    running: root.hasUrl && !root.opened // only when panel is closed (background)
     onTriggered: root.refresh()
   }
 
@@ -632,7 +633,7 @@ Panel {
                 model: root.displayedJobs
                 delegate: BorderSurface {
                   id: jobItem
-                  width: ListView.view ? ListView.view.width : parent.width
+                  width: parent ? parent.width : 0
                   implicitHeight: cardContent.implicitHeight + Style.space(20)
                   radius: Style.cornerRadius
                   color: mouseArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
