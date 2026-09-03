@@ -2,7 +2,10 @@
   "name": "jobnator-desktop",
   "version": "1.0.0",
   "description": "Jobnator — Desktop LinkedIn job notifier",
-  "author": "rocha",
+  "author": {
+    "name": "rocha",
+    "email": "murilorocha537@gmail.com"
+  },
   "homepage": "https://github.com/th3-Rocha/Jobnator",
   "main": "out/main/index.js",
   "scripts": {
