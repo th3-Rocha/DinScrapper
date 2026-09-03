@@ -27,6 +27,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<ExpoPushService>();
 builder.Services.AddSingleton<ScraperTriggerService>();
+builder.Services.AddSingleton<Backend.Scraper.BrowserOrchestrator>();
 builder.Services.AddHostedService<LinkedInScraperService>();
 
 builder.Services.AddCors(options =>
