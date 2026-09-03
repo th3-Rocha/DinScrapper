@@ -352,6 +352,14 @@ public class LinkedInScraperService : BackgroundService
                     string titulo = titleEl != null ? (await titleEl.InnerTextAsync()).Trim() : "";
                     string desc = descEl != null ? (await descEl.InnerTextAsync()).Trim() : "";
                     string applicantsCount = applicantsEl != null ? (await applicantsEl.InnerTextAsync()).Trim() : "";
+                    string companyName = companyEl != null ? (await companyEl.InnerTextAsync()).Trim() : "Sem Empresa";
+
+                    if (companyName.Contains("BairesDev", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _logger.LogInformation("🚫  Filtrada (BairesDev): \"{Title}\"", titulo);
+                        filtradas++;
+                        continue;
+                    }
 
                     var tituloLow = titulo.ToLowerInvariant();
 
@@ -406,15 +414,15 @@ public class LinkedInScraperService : BackgroundService
                     {
                         wpLabelReal = "Remoto";
                     }
-                    else if (topTextLow.Contains("remoto") || topTextLow.Contains("remote"))
+                    else if (topTextLow.Contains("remoto") || topTextLow.Contains("remote") || topTextLow.Contains("smart working"))
                     {
                         wpLabelReal = "Remoto";
                     }
-                    else if (topTextLow.Contains("híbrido") || topTextLow.Contains("hybrid") || topTextLow.Contains("hibrido"))
+                    else if (topTextLow.Contains("híbrido") || topTextLow.Contains("hybrid") || topTextLow.Contains("hibrido") || topTextLow.Contains("ibrido"))
                     {
                         wpLabelReal = "Híbrido";
                     }
-                    else if (topTextLow.Contains("presencial") || topTextLow.Contains("on-site") || topTextLow.Contains("onsite"))
+                    else if (topTextLow.Contains("presencial") || topTextLow.Contains("on-site") || topTextLow.Contains("onsite") || topTextLow.Contains("in sede"))
                     {
                         wpLabelReal = "Presencial";
                     }
@@ -478,7 +486,7 @@ public class LinkedInScraperService : BackgroundService
                     {
                         LinkedInId = linkedId,
                         Title = titulo != "" ? titulo : "Sem Título",
-                        Company = companyEl != null ? (await companyEl.InnerTextAsync()).Trim() : "Sem Empresa",
+                        Company = companyName,
                         Location = locationEl != null ? (await locationEl.InnerTextAsync()).Trim() : "Sem Local",
                         WorkplaceType = wpLabelReal,
                         EmploymentType = empType,
