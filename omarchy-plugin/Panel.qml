@@ -624,7 +624,7 @@ Panel {
               height: cardContent.implicitHeight + Style.space(20)
               radius: Style.cornerRadius
               color: jobMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
-              border.color: modelData.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
+              border.color: model.isEasyApply ? Qt.rgba(0.96, 0.62, 0.05, 0.4) : Qt.rgba(1, 1, 1, 0.08)
               border.width: 1
 
               MouseArea {
@@ -632,7 +632,7 @@ Panel {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.openJobLink(modelData.link)
+                onClicked: root.openJobLink(model.link)
               }
 
               Column {
@@ -647,8 +647,8 @@ Panel {
                   width: parent.width
                   spacing: Style.space(6)
                   Text {
-                    width: parent.width - (modelData.isEasyApply ? Style.space(80) : 0)
-                    text: modelData.title || "Untitled"
+                    width: parent.width - (model.isEasyApply ? Style.space(80) : 0)
+                    text: model.title || "Untitled"
                     font.family: root.contentFontFamily
                     font.pixelSize: Style.font.headingSmall
                     font.bold: true
@@ -656,7 +656,7 @@ Panel {
                     elide: Text.ElideRight
                   }
                   Rectangle {
-                    visible: Boolean(modelData.isEasyApply)
+                    visible: Boolean(model.isEasyApply)
                     width: Style.space(70)
                     height: Style.space(18)
                     radius: Style.space(4)
@@ -673,7 +673,7 @@ Panel {
 
                 Text {
                   width: parent.width
-                  text: (modelData.company || "Unknown Company") + (modelData.location ? " • " + modelData.location : "")
+                  text: (model.company || "Unknown Company") + (model.location ? " • " + model.location : "")
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.bodySmall
                   color: Qt.darker(root.contentForeground, 1.25)
@@ -683,7 +683,7 @@ Panel {
                 Row {
                   spacing: Style.space(6)
                   Rectangle {
-                    visible: Boolean(modelData.workplaceType)
+                    visible: Boolean(model.workplaceType)
                     width: wpText.implicitWidth + Style.space(10)
                     height: Style.space(16)
                     radius: Style.space(3)
@@ -691,13 +691,13 @@ Panel {
                     Text {
                       id: wpText
                       anchors.centerIn: parent
-                      text: modelData.workplaceType || ""
+                      text: model.workplaceType || ""
                       font.pixelSize: Style.space(9)
                       color: root.contentForeground
                     }
                   }
                   Rectangle {
-                    visible: Boolean(modelData.timePosted)
+                    visible: Boolean(model.timePosted)
                     width: tpText.implicitWidth + Style.space(10)
                     height: Style.space(16)
                     radius: Style.space(3)
@@ -705,7 +705,7 @@ Panel {
                     Text {
                       id: tpText
                       anchors.centerIn: parent
-                      text: modelData.timePosted || ""
+                      text: model.timePosted || ""
                       font.pixelSize: Style.space(9)
                       color: Qt.darker(root.contentForeground, 1.3)
                     }
