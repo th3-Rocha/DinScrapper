@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('electron', {
   clearSeenJobs: () => ipcRenderer.invoke('clear-seen-jobs'),
   getAutostart: () => ipcRenderer.invoke('get-autostart'),
   setAutostart: (enable: boolean) => ipcRenderer.invoke('set-autostart', enable),
+  getAutoOpenChrome: () => ipcRenderer.invoke('get-auto-open-chrome'),
+  setAutoOpenChrome: (enable: boolean) => ipcRenderer.invoke('set-auto-open-chrome', enable),
 
   // Data fetching
   fetchJobs: () => ipcRenderer.invoke('fetch-jobs'),

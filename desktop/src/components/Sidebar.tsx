@@ -8,11 +8,13 @@ const INTERVALS = [2, 5, 15, 30, 60] as const
 export function Sidebar({ onDisconnect }: Props) {
   const { apiUrl, pollInterval, setPollInterval } = useStore()
   const [autostart, setAutostartState] = useState(false)
+  const [autoOpenChrome, setAutoOpenChromeState] = useState(false)
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null)
 
   // Load autostart setting on mount
   useEffect(() => {
     window.electron.getAutostart().then(setAutostartState)
+    window.electron.getAutoOpenChrome().then(setAutoOpenChromeState)
   }, [])
 
   const showToast = (msg: string, ok = true) => {
@@ -35,6 +37,13 @@ export function Sidebar({ onDisconnect }: Props) {
     await window.electron.setAutostart(next)
     setAutostartState(next)
     showToast(next ? '✅ App will start with the system' : '🚫 Autostart disabled')
+  }
+
+  const handleAutoOpenChrome = async () => {
+    const next = !autoOpenChrome
+    await window.electron.setAutoOpenChrome(next)
+    setAutoOpenChromeState(next)
+    showToast(next ? '🌐 Chrome vai roubar foco pra abrir as vagas' : '🚫 Chrome auto-open disabled')
   }
 
   const handleDisconnect = async () => {
@@ -106,6 +115,48 @@ export function Sidebar({ onDisconnect }: Props) {
               <div style={{
                 position: 'absolute', top: 2,
                 left: autostart ? 20 : 2,
+                width: 16, height: 16, borderRadius: '50%',
+                background: '#fff',
+                transition: 'left 0.2s cubic-bezier(0.4,0,0.2,1)',
+                boxShadow: '0 1px 4px rgba(0,0,0,0.4)',
+              }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Auto open Chrome */}
+        <div className="s-section">
+          <div className="s-label">Auto-open Chrome</div>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 12, lineHeight: 1.5 }}>
+            Abre abas do Chrome instantaneamente (pode roubar foco!).
+          </p>
+
+          {/* Toggle switch */}
+          <div
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
+            onClick={handleAutoOpenChrome}
+          >
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
+                Abrir links no Chrome
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                {autoOpenChrome ? 'Habilitado' : 'Desabilitado'}
+              </div>
+            </div>
+
+            {/* Visual toggle pill */}
+            <div style={{
+              width: 40, height: 22, borderRadius: 11, flexShrink: 0,
+              background: autoOpenChrome ? '#6366f1' : 'var(--glass-border)',
+              transition: 'background 0.2s',
+              position: 'relative', cursor: 'pointer',
+              border: autoOpenChrome ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.12)',
+              boxShadow: autoOpenChrome ? '0 0 10px rgba(99,102,241,0.4)' : 'none',
+            }}>
+              <div style={{
+                position: 'absolute', top: 2,
+                left: autoOpenChrome ? 20 : 2,
                 width: 16, height: 16, borderRadius: '50%',
                 background: '#fff',
                 transition: 'left 0.2s cubic-bezier(0.4,0,0.2,1)',

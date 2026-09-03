@@ -19,6 +19,7 @@ interface StoreData {
   apiUrl: string
   seenJobIds: number[]
   pollIntervalMinutes: number
+  autoOpenChrome: boolean
   windowBounds: { width: number; height: number; x?: number; y?: number }
 }
 
@@ -26,6 +27,7 @@ const DEFAULTS: StoreData = {
   apiUrl: '',
   seenJobIds: [],
   pollIntervalMinutes: 5,
+  autoOpenChrome: false,
   windowBounds: { width: 1200, height: 760 },
 }
 
@@ -79,7 +81,6 @@ function createWindow(): void {
     backgroundColor: '#000000',
     icon: join(__dirname, '../../assets/icon.png'),
     webPreferences: {
-      // ← FIX: preload filename is preload.js, not index.js
       preload: join(__dirname, '../preload/preload.js'),
       sandbox: false,
       contextIsolation: true,
@@ -164,13 +165,15 @@ async function pollJobs(): Promise<void> {
       if (localFresh.length > 0) {
         notifyNewJobs(localFresh)
         
-        // Auto-open in Google Chrome
-        const { exec } = require('child_process')
-        localFresh.forEach(job => {
-          if (job.link) {
-            exec(`google-chrome-stable "${job.link}"`)
-          }
-        })
+        // Auto-open in Google Chrome only if enabled
+        if (get('autoOpenChrome')) {
+          const { exec } = require('child_process')
+          localFresh.forEach(job => {
+            if (job.link) {
+              exec(`google-chrome-stable "${job.link}"`)
+            }
+          })
+        }
       }
       mainWindow?.webContents.send('jobs-updated', fresh.length)
     }
@@ -230,12 +233,14 @@ async function triggerScrape(): Promise<void> {
 ipcMain.handle('get-api-url', () => get('apiUrl'))
 ipcMain.handle('get-poll-interval', () => get('pollIntervalMinutes'))
 ipcMain.handle('get-seen-count', () => get('seenJobIds').length)
+ipcMain.handle('get-auto-open-chrome', () => get('autoOpenChrome'))
 ipcMain.handle('set-api-url', (_e, url: string) => {
   set('apiUrl', url); set('seenJobIds', []); updateTrayMenu(); startPolling()
 })
 ipcMain.handle('set-poll-interval', (_e, min: number) => {
   set('pollIntervalMinutes', min); updateTrayMenu(); startPolling()
 })
+ipcMain.handle('set-auto-open-chrome', (_e, enable: boolean) => set('autoOpenChrome', enable))
 ipcMain.handle('fetch-jobs', async () => {
   const url = get('apiUrl'); if (!url) return []
   try { return await (await fetch(`${url}/api/jobs`, { signal: AbortSignal.timeout(10000) })).json() }

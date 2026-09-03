@@ -8,6 +8,8 @@ interface ElectronAPI {
   clearSeenJobs: () => Promise<boolean>
   getAutostart: () => Promise<boolean>
   setAutostart: (enable: boolean) => Promise<void>
+  getAutoOpenChrome: () => Promise<boolean>
+  setAutoOpenChrome: (enable: boolean) => Promise<void>
   fetchJobs: () => Promise<Job[]>
   fetchSettings: () => Promise<BackendSettings | null>
   saveSettings: (settings: BackendSettings) => Promise<BackendSettings>
