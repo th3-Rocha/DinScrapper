@@ -193,7 +193,7 @@ Panel {
 
   function clearJobs() {
     if (!root.hasUrl) return
-    clearJobsProc.command = ["curl", "-s", "-X", "DELETE", "--max-time", "10", root.apiUrl + "/api/jobs"]
+    clearJobsProc.command = ["sh", "-c", "curl -s -X DELETE --max-time 10 " + root.apiUrl + "/api/jobs && rm -rf /tmp/jobnator_open_*"]
     clearJobsProc.running = true
     root.seenJobMap = {} // Clear seen jobs too!
   }
@@ -254,7 +254,7 @@ Panel {
                 
                 // Auto-open if enabled, not initial load, and job is LOCAL
                 if (!isInitial && root.pluginAutoOpenChrome && !job.isEnglish && !job.isUndefined && job.link) {
-                  var proc = Qt.createQmlObject('import Quickshell.Io; Process { command: ["google-chrome-stable", "' + job.link + '"] }', root)
+                  var proc = Qt.createQmlObject('import Quickshell.Io; Process { command: ["sh", "-c", "mkdir /tmp/jobnator_open_' + job.id + ' 2>/dev/null && google-chrome-stable \\"' + job.link + '\\""] }', root)
                   proc.running = true
                 }
               }
