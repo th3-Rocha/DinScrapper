@@ -47,7 +47,7 @@ public static class LinkedInDomParser
         }
 
         var jsonLdEl = await detailPage.QuerySelectorAsync("script[type='application/ld+json']");
-        string jsonLd = jsonLdEl != null ? await jsonLdEl.InnerTextAsync() : "";
+        string jsonLd = jsonLdEl != null ? await jsonLdEl.InnerHTMLAsync() : "";
 
         return new ParsedJob(
             titulo,

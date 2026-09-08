@@ -52,17 +52,20 @@ public static class JobEvaluationRule
         bool isTelecommute = jsonLd.Contains("\"jobLocationType\":\"TELECOMMUTE\"") || jsonLd.Contains("\"jobLocationType\": \"TELECOMMUTE\"");
 
         if (topTextLow.Contains("híbrido") || topTextLow.Contains("hybrid") || topTextLow.Contains("hibrido") || topTextLow.Contains("ibrido") ||
-            descLow.Contains("híbrido") || descLow.Contains("hybrid") || descLow.Contains("hibrido") || descLow.Contains("ibrido"))
+            descLow.Contains("híbrido") || descLow.Contains("hybrid") || descLow.Contains("hibrido") || descLow.Contains("ibrido") ||
+            titleLow.Contains("híbrido") || titleLow.Contains("hybrid") || titleLow.Contains("hibrido") || titleLow.Contains("ibrido"))
         {
             wpLabelReal = "Híbrido";
         }
-        else if (isTelecommute || topTextLow.Contains("remoto") || topTextLow.Contains("remote") || topTextLow.Contains("smart working") ||
-                 descLow.Contains("remoto") || descLow.Contains("remote") || descLow.Contains("smart working") || descLow.Contains("remote working"))
+        else if (isTelecommute || topTextLow.Contains("remoto") || topTextLow.Contains("remote") || topTextLow.Contains("smart working") || topTextLow.Contains("home office") ||
+                 descLow.Contains("remoto") || descLow.Contains("remote") || descLow.Contains("smart working") || descLow.Contains("remote working") || descLow.Contains("home office") || descLow.Contains("teletrabalho") ||
+                 titleLow.Contains("remoto") || titleLow.Contains("remote") || titleLow.Contains("home office"))
         {
             wpLabelReal = "Remoto";
         }
         else if (topTextLow.Contains("presencial") || topTextLow.Contains("on-site") || topTextLow.Contains("onsite") || topTextLow.Contains("in sede") ||
-                 descLow.Contains("presencial") || descLow.Contains("on-site") || descLow.Contains("onsite") || descLow.Contains("in sede") || descLow.Contains("in presenza"))
+                 descLow.Contains("presencial") || descLow.Contains("on-site") || descLow.Contains("onsite") || descLow.Contains("in sede") || descLow.Contains("in presenza") ||
+                 titleLow.Contains("presencial") || titleLow.Contains("on-site") || titleLow.Contains("onsite"))
         {
             wpLabelReal = "Presencial";
         }
