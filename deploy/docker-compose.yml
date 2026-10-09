@@ -1,0 +1,40 @@
+# Local development for Jobnator v2. Production runs on Heroku + Neon.
+# Ports differ from v1 (5056/5432) so both can run side by side.
+#
+#   cp deploy/.env.example deploy/.env   # then edit it
+#   docker compose -f deploy/docker-compose.yml up --build
+name: jobnator-v2
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: jobnator
+      POSTGRES_PASSWORD: jobnator
+      POSTGRES_DB: jobnator
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobnator"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  server:
+    build:
+      context: ../server
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://jobnator:jobnator@db:5432/jobnator
+      PORT: "5056"
+    ports:
+      - "5057:5056"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -210,6 +210,8 @@ All under `/api/v1`, `Authorization: Bearer <token>` except `/health` and pairin
 ```
 GET    /health
 GET    /pair?key=<token>           QR page (URL + token); you open it in your PC browser and scan with the phone
+GET    /health/ready               checks the database (/health itself never touches it, so pingers don't keep Neon awake)
+GET    /api/v1/ping                lets the apps verify URL + token
 
 GET    /jobs?status=&language=&workplace=&profileId=&q=&sort=&cursor=
 GET    /jobs/{id}
@@ -266,7 +268,7 @@ or minimal-API filters.
 | Neon gives a `postgres://user:pass@host/db?sslmode=require` URL | `DATABASE_URL` accepts both the URL form and the Npgsql key=value form; converted on startup |
 | Migrations | Applied automatically on startup (`MigrateAsync`) with a lock, so no manual `dotnet ef database update` |
 | Secrets | Heroku config vars: `DATABASE_URL`, `JOBNATOR_API_TOKEN`, `PUBLIC_URL`, optional `EXPO_ACCESS_TOKEN` |
-| Pairing on a remote server (no LAN) | `/pair?key=<token>` renders the QR with `PUBLIC_URL` + token; the QR is also printed in `heroku logs` on startup |
+| Pairing on a remote server (no LAN) | `/pair?key=<token>` renders the QR with `PUBLIC_URL` + token. The QR is printed in the console only in Development, so the token never ends up in `heroku logs` |
 | Remote access | Heroku already gives a public HTTPS URL, so the phone works on any network (no Tailscale needed) |
 
 ---
@@ -279,7 +281,7 @@ Each phase ends with something that runs, and is committed separately on `rewrit
 - Solution and project skeletons, `deploy/docker-compose.yml`, `.env.example`, CI (build + test)
 - EF Core model + initial migration, auto-migrate on startup, seeding (default profile + v1 rules)
 - `DATABASE_URL` parsing (Neon URL or Npgsql format), retry policy, `PORT` binding
-- Token auth, `/health`, `/pair` with QR (URL + token)
+- Token auth, `/health`, `/health/ready`, `/api/v1/ping`, `/pair` with QR (URL + token)
 - ✅ Done when: the v2 server boots locally with docker compose **and** against a Neon branch database
 
 **Phase 1 — Scraping core**

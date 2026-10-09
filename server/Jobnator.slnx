@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Jobnator.Api/Jobnator.Api.csproj" />
+    <Project Path="src/Jobnator.Core/Jobnator.Core.csproj" />
+    <Project Path="src/Jobnator.Infrastructure/Jobnator.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jobnator.Api.Tests/Jobnator.Api.Tests.csproj" />
+    <Project Path="tests/Jobnator.Core.Tests/Jobnator.Core.Tests.csproj" />
+    <Project Path="tests/Jobnator.Infrastructure.Tests/Jobnator.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
