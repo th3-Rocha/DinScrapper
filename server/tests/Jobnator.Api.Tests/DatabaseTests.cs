@@ -69,6 +69,12 @@ public class DatabaseTests(PostgresFixture postgres) : IClassFixture<PostgresFix
         Assert.Equal(1, await db.Profiles.CountAsync());
         Assert.Equal(7, await db.Rules.CountAsync());
 
+        // v1's history table must stay untouched when both share the database.
+        var historyTables = await db.Database
+            .SqlQueryRaw<string>("select table_name as \"Value\" from information_schema.tables where table_name like '%migrations%'")
+            .ToListAsync();
+        Assert.Equal([JobnatorDbContext.MigrationsHistoryTable], historyTables);
+
         var profile = await db.Profiles.SingleAsync();
         Assert.Equal([WorkplaceType.Remote], profile.WorkplaceTypes);
     }

@@ -8,10 +8,19 @@ ENV_FILE=".env.production"
 [[ -f "$ENV_FILE" ]] || { echo "Missing deploy/$ENV_FILE — copy .env.production.example and fill it in."; exit 1; }
 
 set -a; source "$ENV_FILE"; set +a
-: "${HEROKU_API_KEY:?Set HEROKU_API_KEY in $ENV_FILE}"
 : "${HEROKU_APP_NAME:?Set HEROKU_APP_NAME in $ENV_FILE}"
 : "${DATABASE_URL:?Set DATABASE_URL in $ENV_FILE}"
-export HEROKU_API_KEY   # the heroku CLI authenticates with it
+
+# Auth: HEROKU_API_KEY from the file if set, otherwise the existing `heroku login` session.
+if [[ -n "${HEROKU_API_KEY:-}" ]]; then
+  export HEROKU_API_KEY
+else
+  unset HEROKU_API_KEY
+fi
+heroku auth:whoami >/dev/null 2>&1 || {
+  echo "Not logged in to Heroku. Run 'heroku login' (or set HEROKU_API_KEY in $ENV_FILE)."
+  exit 1
+}
 
 APP="$HEROKU_APP_NAME"
 step() { printf '\n\033[1;34m▶ %s\033[0m\n' "$*"; }
@@ -50,7 +59,7 @@ IMAGE="registry.heroku.com/$APP/web"
 docker build --platform linux/amd64 -t "$IMAGE" ../server
 
 step "Pushing image"
-echo "$HEROKU_API_KEY" | docker login --username=_ --password-stdin registry.heroku.com
+heroku container:login
 docker push "$IMAGE"
 
 step "Releasing"

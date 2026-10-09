@@ -12,7 +12,8 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<J
             ?? "Host=localhost;Port=5433;Database=jobnator;Username=jobnator;Password=jobnator";
 
         var options = new DbContextOptionsBuilder<JobnatorDbContext>()
-            .UseNpgsql(DatabaseUrl.ToNpgsqlConnectionString(databaseUrl))
+            .UseNpgsql(DatabaseUrl.ToNpgsqlConnectionString(databaseUrl),
+                npgsql => npgsql.MigrationsHistoryTable(JobnatorDbContext.MigrationsHistoryTable))
             .UseSnakeCaseNamingConvention()
             .Options;
 

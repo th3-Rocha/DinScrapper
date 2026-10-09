@@ -18,7 +18,9 @@ public static class DependencyInjection
         var connectionString = DatabaseUrl.ToNpgsqlConnectionString(databaseUrl);
 
         services.AddDbContext<JobnatorDbContext>(options => options
-            .UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 5))
+            .UseNpgsql(connectionString, npgsql => npgsql
+                .EnableRetryOnFailure(maxRetryCount: 5)
+                .MigrationsHistoryTable(JobnatorDbContext.MigrationsHistoryTable))
             .UseSnakeCaseNamingConvention());
 
         return services;
