@@ -12,7 +12,13 @@ public class AppSettings
     public int RetentionDays { get; set; } = 1;
 
     public NotificationMode NotificationMode { get; set; } = NotificationMode.PerJob;
+    // Which jobs trigger a push. Empty lists = no restriction.
     public List<JobLanguage> NotifyLanguages { get; set; } = [];
+    public List<WorkplaceType> NotifyWorkplaceTypes { get; set; } = [];
+    public List<JobSource> NotifySources { get; set; } = [];
+    public int NotifyMinMatchScore { get; set; }
+    public int? NotifyMaxApplicants { get; set; }
+    public bool NotifyEasyApplyOnly { get; set; }
     /// <summary>IANA time zone used for quiet hours, e.g. America/Sao_Paulo.</summary>
     public string TimeZone { get; set; } = "America/Sao_Paulo";
     public TimeOnly? QuietHoursStart { get; set; }

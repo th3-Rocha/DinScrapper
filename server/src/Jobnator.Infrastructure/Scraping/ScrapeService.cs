@@ -1,52 +1,51 @@
 using Jobnator.Core.Domain;
 using Jobnator.Core.Pipeline;
 using Jobnator.Infrastructure.Persistence;
+using Jobnator.Infrastructure.Sources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Jobnator.Infrastructure.Scraping;
 
-/// <summary>Runs one scrape for one profile and records it as a <see cref="ScrapeRun"/>.</summary>
+/// <summary>Runs one scrape of one board for one profile and records it as a <see cref="ScrapeRun"/>.</summary>
 public sealed class ScrapeService(
     JobnatorDbContext db,
-    LinkedInGuestClient linkedIn,
+    IEnumerable<IJobSource> sources,
     TimeProvider clock,
     ILogger<ScrapeService> logger)
 {
     private const int MaxSnapshots = 20;
     private static readonly TimeSpan DuplicateWindow = TimeSpan.FromDays(14);
 
-    /// <summary>Delay between posting requests; randomized so traffic doesn't look robotic.</summary>
-    public Func<TimeSpan> RequestDelay { get; set; } = () => TimeSpan.FromMilliseconds(Random.Shared.Next(1200, 3200));
-
-    public async Task<ScrapeRun> RunAsync(SearchProfile profile, CancellationToken ct)
+    public async Task<ScrapeRun> RunAsync(SearchProfile profile, JobSource sourceId, CancellationToken ct)
     {
-        var run = new ScrapeRun { ProfileId = profile.Id, StartedAt = clock.GetUtcNow(), Source = ScrapeSource.GuestApi };
+        var source = sources.First(s => s.Source == sourceId);
+        var run = new ScrapeRun { ProfileId = profile.Id, StartedAt = clock.GetUtcNow(), Source = sourceId };
         db.ScrapeRuns.Add(run);
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Scrape started for profile {Profile} ({Id})", profile.Name, profile.Id);
+        logger.LogInformation("Scrape started: {Source} for profile {Profile} ({Id})", sourceId, profile.Name, profile.Id);
 
         try
         {
-            await ScrapeAsync(profile, run, ct);
+            await ScrapeAsync(profile, source, run, ct);
             run.Status = run.CardsFound == 0 ? ScrapeRunStatus.Empty : ScrapeRunStatus.Ok;
         }
-        catch (LinkedInBlockedException ex)
+        catch (SourceBlockedException ex)
         {
             run.Status = ScrapeRunStatus.Captcha;
             run.ErrorMessage = ex.Message;
-            logger.LogWarning("LinkedIn blocked the scrape: {Message}", ex.Message);
+            logger.LogWarning("Scrape blocked: {Message}", ex.Message);
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             run.Status = ScrapeRunStatus.Timeout;
-            run.ErrorMessage = "LinkedIn did not answer in time.";
+            run.ErrorMessage = $"{sourceId} did not answer in time.";
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             run.Status = ScrapeRunStatus.Error;
             run.ErrorMessage = $"{ex.GetType().Name}: {ex.Message}";
-            logger.LogError(ex, "Scrape failed for profile {Id}", profile.Id);
+            logger.LogError(ex, "Scrape failed: {Source} for profile {Id}", sourceId, profile.Id);
         }
         finally
         {
@@ -55,49 +54,44 @@ public sealed class ScrapeService(
             await db.SaveChangesAsync(CancellationToken.None);
         }
 
-        logger.LogInformation("Scrape finished: {Status} — {Cards} cards, {New} new, {Skipped} skipped, {Errors} parse errors, filtered {Filtered}",
-            run.Status, run.CardsFound, run.New, run.Skipped, run.ParseErrors, string.Join(", ", run.FilteredByReason.Select(kv => $"{kv.Key}={kv.Value}")));
+        logger.LogInformation("Scrape finished: {Source} {Status} — {Cards} found, {New} new, {Skipped} known, {Errors} parse errors, filtered {Filtered}",
+            sourceId, run.Status, run.CardsFound, run.New, run.Skipped, run.ParseErrors,
+            string.Join(", ", run.FilteredByReason.Select(kv => $"{kv.Key}={kv.Value}")));
         return run;
     }
 
-    private async Task ScrapeAsync(SearchProfile profile, ScrapeRun run, CancellationToken ct)
+    private async Task ScrapeAsync(SearchProfile profile, IJobSource source, ScrapeRun run, CancellationToken ct)
     {
         var settings = await db.Settings.AsNoTracking().SingleAsync(ct);
         var rules = await db.Rules.Where(r => r.Enabled).ToListAsync(ct);
 
-        // 1. Collect cards from the result pages.
-        var cards = new Dictionary<long, SearchCard>();
-        for (var page = 0; page < Math.Max(1, profile.MaxPages); page++)
-        {
-            if (page > 0) await Task.Delay(RequestDelay(), ct);
-            var html = await linkedIn.SearchAsync(profile, cards.Count, ct);
-            var found = LinkedInHtmlParser.ParseSearchResults(html);
-            var added = found.Count(c => cards.TryAdd(c.LinkedInId, c));
-            if (found.Count == 0 || added == 0) break;
-        }
-        run.CardsFound = cards.Count;
-        if (cards.Count == 0) return;
+        // 1. Recent listings from the board.
+        var listings = await source.SearchAsync(profile, ct);
+        run.CardsFound = listings.Count;
+        if (listings.Count == 0) return;
 
         // 2. Skip postings already stored or already dropped in a previous run.
-        var ids = cards.Keys.ToList();
-        var known = (await db.Jobs.Where(j => ids.Contains(j.LinkedInId)).Select(j => j.LinkedInId).ToListAsync(ct))
-            .Concat(await db.SeenPostings.Where(s => ids.Contains(s.LinkedInId)).Select(s => s.LinkedInId).ToListAsync(ct))
+        var ids = listings.Select(l => l.ExternalId).ToList();
+        var known = (await db.Jobs.Where(j => j.Source == source.Source && ids.Contains(j.ExternalId)).Select(j => j.ExternalId).ToListAsync(ct))
+            .Concat(await db.SeenPostings.Where(s => s.Source == source.Source && ids.Contains(s.ExternalId)).Select(s => s.ExternalId).ToListAsync(ct))
             .ToHashSet();
         run.Skipped = known.Count;
 
-        // 3. Fetch, classify and filter each new posting.
-        foreach (var card in cards.Values.Where(c => !known.Contains(c.LinkedInId)))
+        // 3. Fetch (if needed), classify and filter each new posting.
+        foreach (var listing in listings.Where(l => !known.Contains(l.ExternalId)))
         {
-            await Task.Delay(RequestDelay(), ct);
-            var html = await linkedIn.GetPostingAsync(card.LinkedInId, ct);
-            if (html is null) { run.Skipped++; continue; }
-
-            var raw = LinkedInHtmlParser.ParseJobPosting(html, card);
+            RawJob? raw = listing.Details;
             if (raw is null)
             {
-                run.ParseErrors++;
-                await SaveSnapshotAsync(run, card.Url, "Job posting could not be parsed", html, ct);
-                continue;
+                var (job, html) = await source.FetchAsync(listing, ct);
+                if (job is null && html is null) { run.Skipped++; continue; }
+                if (job is null)
+                {
+                    run.ParseErrors++;
+                    await SaveSnapshotAsync(run, listing.Url, $"{source.Source} posting could not be parsed", html!, ct);
+                    continue;
+                }
+                raw = job;
             }
 
             var now = clock.GetUtcNow();
@@ -112,37 +106,37 @@ public sealed class ScrapeService(
             if (!result.Accepted)
             {
                 Count(run, result.DroppedReason!);
-                db.SeenPostings.Add(new SeenPosting { LinkedInId = card.LinkedInId, Reason = result.DroppedReason!, SeenAt = now });
+                db.SeenPostings.Add(new SeenPosting { Source = source.Source, ExternalId = listing.ExternalId, Reason = result.DroppedReason!, SeenAt = now });
                 await db.SaveChangesAsync(ct);
                 continue;
             }
 
-            var job = result.Job!;
-            job.DuplicateKey = JobPipeline.DuplicateKey(job.Company, job.Title);
+            var newJob = result.Job!;
+            newJob.DuplicateKey = JobPipeline.DuplicateKey(newJob.Company, newJob.Title);
             var since = now - DuplicateWindow;
             var original = await db.Jobs
-                .Where(j => j.DuplicateKey == job.DuplicateKey && j.ScrapedAt >= since && j.DuplicateOfJobId == null)
+                .Where(j => j.DuplicateKey == newJob.DuplicateKey && j.ScrapedAt >= since && j.DuplicateOfJobId == null)
                 .Select(j => (int?)j.Id)
                 .FirstOrDefaultAsync(ct);
             if (original is not null)
             {
-                // Repost of a job we already have: keep it for reference, but hidden and silent.
-                job.DuplicateOfJobId = original;
-                job.Status = JobStatus.Hidden;
-                job.NotifiedAt = now;
+                // Same job seen before (repost, or the same offer on another board): keep it hidden and silent.
+                newJob.DuplicateOfJobId = original;
+                newJob.Status = JobStatus.Hidden;
+                newJob.NotifiedAt = now;
                 Count(run, "duplicate");
             }
-            else if (job.Status == JobStatus.Hidden)
+            else if (newJob.Status == JobStatus.Hidden)
             {
-                job.NotifiedAt = now;
-                Count(run, FilterReasons.Rule(job.HiddenByRuleId!.Value) + ":hidden");
+                newJob.NotifiedAt = now;
+                Count(run, FilterReasons.Rule(newJob.HiddenByRuleId!.Value) + ":hidden");
             }
             else
             {
                 run.New++;
             }
 
-            db.Jobs.Add(job);
+            db.Jobs.Add(newJob);
             await db.SaveChangesAsync(ct);
         }
     }

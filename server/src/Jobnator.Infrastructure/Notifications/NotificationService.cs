@@ -22,8 +22,7 @@ public sealed partial class NotificationService(JobnatorDbContext db, IPushClien
         var eligible = new List<Job>();
         foreach (var job in pending)
         {
-            var wanted = job.Status == JobStatus.New &&
-                         (settings.NotifyLanguages.Count == 0 || settings.NotifyLanguages.Contains(job.Language));
+            var wanted = ShouldNotify(job, settings);
             if (!wanted || now - job.ScrapedAt > MaxPendingAge) job.NotifiedAt = now;
             else eligible.Add(job);
         }
@@ -39,6 +38,16 @@ public sealed partial class NotificationService(JobnatorDbContext db, IPushClien
 
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>The user's notification filters: which kinds of jobs deserve a push.</summary>
+    public static bool ShouldNotify(Job job, AppSettings s) =>
+        job.Status == JobStatus.New &&
+        (s.NotifyLanguages.Count == 0 || s.NotifyLanguages.Contains(job.Language)) &&
+        (s.NotifyWorkplaceTypes.Count == 0 || s.NotifyWorkplaceTypes.Contains(job.WorkplaceType)) &&
+        (s.NotifySources.Count == 0 || s.NotifySources.Contains(job.Source)) &&
+        job.MatchScore >= s.NotifyMinMatchScore &&
+        (s.NotifyMaxApplicants is not { } max || job.ApplicantCount is null || job.ApplicantCount <= max) &&
+        (!s.NotifyEasyApplyOnly || job.IsEasyApply);
 
     public async Task SendHealthAlertAsync(int failedRuns, string reasons, CancellationToken ct)
     {

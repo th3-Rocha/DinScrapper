@@ -32,6 +32,11 @@ public static class SettingsEndpoints
         s.RetentionDays = req.RetentionDays;
         s.NotificationMode = req.NotificationMode;
         s.NotifyLanguages = (req.NotifyLanguages ?? []).Distinct().ToList();
+        s.NotifyWorkplaceTypes = (req.NotifyWorkplaceTypes ?? []).Distinct().ToList();
+        s.NotifySources = (req.NotifySources ?? []).Distinct().ToList();
+        s.NotifyMinMatchScore = req.NotifyMinMatchScore;
+        s.NotifyMaxApplicants = req.NotifyMaxApplicants;
+        s.NotifyEasyApplyOnly = req.NotifyEasyApplyOnly;
         s.TimeZone = req.TimeZone;
         s.QuietHoursStart = string.IsNullOrEmpty(req.QuietHoursStart) ? null : TimeOnly.ParseExact(req.QuietHoursStart, "HH:mm");
         s.QuietHoursEnd = string.IsNullOrEmpty(req.QuietHoursEnd) ? null : TimeOnly.ParseExact(req.QuietHoursEnd, "HH:mm");

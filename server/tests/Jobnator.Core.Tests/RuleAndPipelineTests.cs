@@ -47,7 +47,7 @@ public class RuleAndPipelineTests
 
     private static RawJob Raw(string title = "Desenvolvedor .NET", string applicants = "50 applicants", string location = "Brazil (Remote)") => new()
     {
-        LinkedInId = 1, Url = "https://linkedin.com/jobs/view/1", Title = title, Company = "Acme", Location = location,
+        Source = JobSource.LinkedIn, ExternalId = "1", Url = "https://linkedin.com/jobs/view/1", Title = title, Company = "Acme", Location = location,
         ApplicantsText = applicants, PostedText = "1 hour ago",
         Description = "Estamos em busca de uma pessoa desenvolvedora para atuar com C# e .NET. Você vai trabalhar com o nosso time no desenvolvimento de APIs. Requisitos: experiência com SQL e conhecimento em Azure.",
     };
@@ -73,6 +73,22 @@ public class RuleAndPipelineTests
         Assert.False(r.Accepted);
         Assert.Equal(reason, r.DroppedReason);
     }
+
+    [Fact]
+    public void Board_workplace_wins_over_text()
+    {
+        var raw = Raw(location: "São Paulo (On-site)") with { Source = JobSource.Gupy, KnownWorkplace = WorkplaceType.Remote };
+        var r = JobPipeline.Process(raw, Profile, new AppSettings(), [], DateTimeOffset.UtcNow);
+        Assert.Equal(WorkplaceType.Remote, r.Job!.WorkplaceType);
+    }
+
+    [Theory]
+    [InlineData("Brazil", new[] { "United States" }, false)]
+    [InlineData("Brazil", new[] { "Brazil", "Argentina" }, true)]
+    [InlineData("Italy", new[] { "Europe" }, true)]
+    [InlineData("Italy", new[] { "Worldwide" }, true)]
+    public void Location_restrictions(string profileLocation, string[] restrictions, bool allowed) =>
+        Assert.Equal(allowed, JobPipeline.LocationAllowed(restrictions, profileLocation));
 
     [Fact]
     public void Hide_rule_stores_job_as_hidden()

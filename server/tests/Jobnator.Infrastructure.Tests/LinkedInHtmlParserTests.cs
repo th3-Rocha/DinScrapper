@@ -1,6 +1,6 @@
 using Jobnator.Core.Classification;
 using Jobnator.Core.Domain;
-using Jobnator.Infrastructure.Scraping;
+using Jobnator.Infrastructure.Sources;
 
 namespace Jobnator.Infrastructure.Tests;
 
@@ -8,7 +8,7 @@ namespace Jobnator.Infrastructure.Tests;
 public class LinkedInHtmlParserTests
 {
     private static string Fixture(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
-    private static readonly SearchCard Card = new(4475230910, "https://br.linkedin.com/jobs/view/x-4475230910", "Card title", "Card company", "Card location", null);
+    private static readonly Listing Card = new("4475230910", "https://br.linkedin.com/jobs/view/x-4475230910", "Card title", "Card company", "Card location", null);
 
     [Fact]
     public void Parses_search_results()
@@ -17,7 +17,7 @@ public class LinkedInHtmlParserTests
 
         Assert.True(cards.Count >= 5);
         var first = cards[0];
-        Assert.Equal(4475230910, first.LinkedInId);
+        Assert.Equal("4475230910", first.ExternalId);
         Assert.Equal("Desenvolvedor .NET Sênior", first.Title);
         Assert.Equal("Performa_IT", first.Company);
         Assert.Equal("São Paulo, São Paulo, Brazil", first.Location);

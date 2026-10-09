@@ -1,13 +1,11 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using Jobnator.Core.Domain;
 using Jobnator.Core.Pipeline;
 using Jobnator.Core.Text;
 
-namespace Jobnator.Infrastructure.Scraping;
-
-public sealed record SearchCard(long LinkedInId, string Url, string Title, string Company, string Location, DateOnly? ListedDate);
+namespace Jobnator.Infrastructure.Sources;
 
 /// <summary>
 /// Parses LinkedIn's public "guest" job HTML. All selectors live here, so a layout change
@@ -22,10 +20,10 @@ public static partial class LinkedInHtmlParser
     private static readonly string[] SeniorityLabels = ["seniority level", "nivel de experiencia", "livello di anzianita"];
     private static readonly string[] EasyApplyTexts = ["easy apply", "candidatura simplificada", "candidatura semplice"];
 
-    public static IReadOnlyList<SearchCard> ParseSearchResults(string html)
+    public static IReadOnlyList<Listing> ParseSearchResults(string html)
     {
         var doc = Parser.ParseDocument(html);
-        var cards = new List<SearchCard>();
+        var cards = new List<Listing>();
 
         foreach (var card in doc.QuerySelectorAll("[data-entity-urn^='urn:li:jobPosting:']"))
         {
@@ -35,8 +33,8 @@ public static partial class LinkedInHtmlParser
             var href = card.QuerySelector("a.base-card__full-link")?.GetAttribute("href") ?? "";
             DateOnly? listed = DateOnly.TryParse(card.QuerySelector("time")?.GetAttribute("datetime"), out var d) ? d : null;
 
-            cards.Add(new SearchCard(
-                id,
+            cards.Add(new Listing(
+                id.ToString(),
                 CleanUrl(href, id),
                 Text(card.QuerySelector(".base-search-card__title")),
                 Text(card.QuerySelector(".base-search-card__subtitle")),
@@ -48,7 +46,7 @@ public static partial class LinkedInHtmlParser
     }
 
     /// <summary>Returns null when the page doesn't look like a job posting (layout change, block page…).</summary>
-    public static RawJob? ParseJobPosting(string html, SearchCard card)
+    public static RawJob? ParseJobPosting(string html, Listing card)
     {
         var doc = Parser.ParseDocument(html);
         var title = Text(doc.QuerySelector(".top-card-layout__title, .topcard__title"));
@@ -72,7 +70,8 @@ public static partial class LinkedInHtmlParser
 
         return new RawJob
         {
-            LinkedInId = card.LinkedInId,
+            Source = JobSource.LinkedIn,
+            ExternalId = card.ExternalId,
             Url = card.Url,
             Title = title.Length > 0 ? title : card.Title,
             Company = FirstNonEmpty(Text(doc.QuerySelector(".topcard__org-name-link")), Text(doc.QuerySelector(".topcard__flavor")), card.Company),
@@ -80,7 +79,7 @@ public static partial class LinkedInHtmlParser
             PostedText = Text(doc.QuerySelector(".posted-time-ago__text")),
             ListedDate = card.ListedDate,
             ApplicantsText = FirstNonEmpty(Text(doc.QuerySelector(".num-applicants__caption")), Text(doc.QuerySelector(".num-applicants__figure"))),
-            Description = descriptionEl is null ? "" : BlockText(descriptionEl),
+            Description = descriptionEl is null ? "" : HtmlText.ToPlainText(descriptionEl),
             EmploymentType = criteria.FirstOrDefault(c => EmploymentTypeLabels.Contains(c.Label)).Value ?? "",
             Seniority = criteria.FirstOrDefault(c => SeniorityLabels.Contains(c.Label)).Value ?? "",
             IsEasyApply = easyApply,
@@ -97,39 +96,6 @@ public static partial class LinkedInHtmlParser
     private static string Text(IElement? e) => e is null ? "" : Whitespace().Replace(e.TextContent, " ").Trim();
 
     private static string FirstNonEmpty(params string[] values) => values.FirstOrDefault(v => v.Length > 0) ?? "";
-
-    /// <summary>Text with line breaks preserved for &lt;br&gt;, paragraphs and list items.</summary>
-    private static string BlockText(IElement root)
-    {
-        var sb = new StringBuilder();
-        Walk(root);
-        var text = Regex.Replace(sb.ToString(), @"[ \t]+", " ");
-        text = Regex.Replace(text, @" *\n *", "\n");
-        return Regex.Replace(text, @"\n{3,}", "\n\n").Trim();
-
-        void Walk(INode node)
-        {
-            foreach (var child in node.ChildNodes)
-            {
-                switch (child)
-                {
-                    case IText t:
-                        sb.Append(t.Data.Replace('\n', ' '));
-                        break;
-                    case IElement el when el.LocalName == "br":
-                        sb.Append('\n');
-                        break;
-                    case IElement el:
-                        var block = el.LocalName is "p" or "div" or "ul" or "ol" or "h1" or "h2" or "h3" or "h4";
-                        if (el.LocalName == "li") sb.Append("\n• ");
-                        else if (block) sb.Append('\n');
-                        Walk(el);
-                        if (block) sb.Append('\n');
-                        break;
-                }
-            }
-        }
-    }
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();

@@ -11,6 +11,9 @@ public class SearchProfile
     public string Location { get; set; } = string.Empty;
     public List<WorkplaceType> WorkplaceTypes { get; set; } = [];
 
+    /// <summary>Job boards searched by this profile.</summary>
+    public List<JobSource> Sources { get; set; } = [JobSource.LinkedIn];
+
     /// <summary>If not empty, the job title must contain at least one of these terms.</summary>
     public List<string> TitleMustContain { get; set; } = [];
 

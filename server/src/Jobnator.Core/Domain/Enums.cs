@@ -67,10 +67,16 @@ public enum ScrapeRunStatus
     Error = 6,
 }
 
-public enum ScrapeSource
+/// <summary>Job board a job comes from.</summary>
+public enum JobSource
 {
-    GuestApi = 0,
-    Playwright = 1,
+    LinkedIn = 0,
+    /// <summary>gupy.io — the largest job board in Brazil.</summary>
+    Gupy = 1,
+    /// <summary>himalayas.app — remote jobs worldwide, mostly in English.</summary>
+    Himalayas = 2,
+    /// <summary>it.jobrapido.com — Italian job aggregator.</summary>
+    Jobrapido = 3,
 }
 
 public enum NotificationMode

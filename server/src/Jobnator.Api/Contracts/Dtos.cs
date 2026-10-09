@@ -7,7 +7,7 @@ namespace Jobnator.Api.Contracts;
 public sealed record Page<T>(IReadOnlyList<T> Items, string? NextCursor);
 
 public record JobSummaryDto(
-    int Id, long LinkedInId, int? ProfileId, string Title, string Company, string Location,
+    int Id, JobSource Source, string ExternalId, int? ProfileId, string Title, string Company, string Location,
     WorkplaceType WorkplaceType, string EmploymentType, JobLanguage Language, bool IsEasyApply,
     int? ApplicantCount, string ApplicantCountRaw, DateTimeOffset? PostedAt, string Url, int MatchScore,
     DateTimeOffset ScrapedAt, JobStatus Status, DateTimeOffset StatusChangedAt, string? Note,
@@ -24,12 +24,12 @@ public sealed record BlockJobRequest(RuleTarget Target, string? Value, RuleActio
 public sealed record BlockJobResponse(RuleDto Rule, int HiddenCount);
 
 public sealed record ProfileDto(
-    int Id, string Name, string Keywords, string Location, List<WorkplaceType> WorkplaceTypes,
+    int Id, string Name, string Keywords, string Location, List<WorkplaceType> WorkplaceTypes, List<JobSource> Sources,
     List<string> TitleMustContain, List<JobLanguage> AcceptedLanguages, int? MaxApplicants,
     int MaxPages, int IntervalMinutes, bool Enabled, DateTimeOffset CreatedAt);
 
 public sealed record ProfileRequest(
-    string Name, string Keywords, string Location, List<WorkplaceType>? WorkplaceTypes,
+    string Name, string Keywords, string Location, List<WorkplaceType>? WorkplaceTypes, List<JobSource>? Sources,
     List<string>? TitleMustContain, List<JobLanguage>? AcceptedLanguages, int? MaxApplicants,
     int MaxPages = 2, int IntervalMinutes = 30, bool Enabled = true);
 
@@ -45,7 +45,7 @@ public sealed record RuleTestRequest(RuleTarget Target, RuleMatchType MatchType,
 public sealed record RuleTestResponse(int Checked, int Matches, IReadOnlyList<string> Examples);
 
 public sealed record ScrapeRunDto(
-    int Id, int? ProfileId, string? ProfileName, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt,
+    int Id, int? ProfileId, string? ProfileName, JobSource Source, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt,
     ScrapeRunStatus Status, int CardsFound, int New, int Skipped, int ParseErrors,
     Dictionary<string, int> FilteredByReason, string? ErrorMessage);
 
@@ -57,7 +57,8 @@ public sealed record SnapshotDto(int Id, int? ScrapeRunId, string Url, string Re
 
 public sealed record SettingsDto(
     string Language, int RetentionDays, NotificationMode NotificationMode, List<JobLanguage> NotifyLanguages,
-    string TimeZone, string? QuietHoursStart, string? QuietHoursEnd, List<string> HighlightKeywords,
+    List<WorkplaceType> NotifyWorkplaceTypes, List<JobSource> NotifySources, int NotifyMinMatchScore, int? NotifyMaxApplicants,
+    bool NotifyEasyApplyOnly, string TimeZone, string? QuietHoursStart, string? QuietHoursEnd, List<string> HighlightKeywords,
     int HealthAlertThreshold);
 
 public sealed record DeviceDto(
@@ -85,7 +86,7 @@ public sealed record BackupRule(RuleTarget Target, RuleMatchType MatchType, stri
 public static class Mapping
 {
     public static JobSummaryDto ToSummary(this Job j) => new(
-        j.Id, j.LinkedInId, j.ProfileId, j.Title, j.Company, j.Location, j.WorkplaceType, j.EmploymentType,
+        j.Id, j.Source, j.ExternalId, j.ProfileId, j.Title, j.Company, j.Location, j.WorkplaceType, j.EmploymentType,
         j.Language, j.IsEasyApply, j.ApplicantCount, j.ApplicantCountRaw, j.PostedAt, j.Url, j.MatchScore,
         j.ScrapedAt, j.Status, j.StatusChangedAt, j.Note, j.DuplicateOfJobId, j.HiddenByRuleId, Snippet(j.Description));
 
@@ -96,7 +97,7 @@ public static class Mapping
     }
 
     public static ProfileDto ToDto(this SearchProfile p) => new(
-        p.Id, p.Name, p.Keywords, p.Location, p.WorkplaceTypes, p.TitleMustContain, p.AcceptedLanguages,
+        p.Id, p.Name, p.Keywords, p.Location, p.WorkplaceTypes, p.Sources, p.TitleMustContain, p.AcceptedLanguages,
         p.MaxApplicants, p.MaxPages, p.IntervalMinutes, p.Enabled, p.CreatedAt);
 
     public static void Apply(this SearchProfile p, ProfileRequest r)
@@ -105,6 +106,7 @@ public static class Mapping
         p.Keywords = r.Keywords.Trim();
         p.Location = r.Location.Trim();
         p.WorkplaceTypes = (r.WorkplaceTypes ?? []).Where(w => w != WorkplaceType.Unknown).Distinct().ToList();
+        p.Sources = (r.Sources is { Count: > 0 } s ? s : [JobSource.LinkedIn]).Where(Enum.IsDefined).Distinct().ToList();
         p.TitleMustContain = (r.TitleMustContain ?? []).Select(t => t.Trim()).Where(t => t.Length > 0).Distinct().ToList();
         p.AcceptedLanguages = (r.AcceptedLanguages ?? []).Where(l => l != JobLanguage.Unknown).Distinct().ToList();
         p.MaxApplicants = r.MaxApplicants;
@@ -114,18 +116,19 @@ public static class Mapping
     }
 
     public static ProfileRequest ToRequest(this SearchProfile p) => new(
-        p.Name, p.Keywords, p.Location, p.WorkplaceTypes, p.TitleMustContain, p.AcceptedLanguages,
+        p.Name, p.Keywords, p.Location, p.WorkplaceTypes, p.Sources, p.TitleMustContain, p.AcceptedLanguages,
         p.MaxApplicants, p.MaxPages, p.IntervalMinutes, p.Enabled);
 
     public static RuleDto ToDto(this FilterRule r) => new(
         r.Id, r.ProfileId, r.Target, r.MatchType, r.Value, r.Action, r.Enabled, r.HitCount, r.LastHitAt, r.CreatedAt);
 
     public static ScrapeRunDto ToDto(this ScrapeRun r) => new(
-        r.Id, r.ProfileId, r.Profile?.Name, r.StartedAt, r.FinishedAt, r.Status, r.CardsFound, r.New, r.Skipped,
+        r.Id, r.ProfileId, r.Profile?.Name, r.Source, r.StartedAt, r.FinishedAt, r.Status, r.CardsFound, r.New, r.Skipped,
         r.ParseErrors, r.FilteredByReason, r.ErrorMessage);
 
     public static SettingsDto ToDto(this AppSettings s) => new(
-        s.Language, s.RetentionDays, s.NotificationMode, s.NotifyLanguages, s.TimeZone,
+        s.Language, s.RetentionDays, s.NotificationMode, s.NotifyLanguages, s.NotifyWorkplaceTypes, s.NotifySources,
+        s.NotifyMinMatchScore, s.NotifyMaxApplicants, s.NotifyEasyApplyOnly, s.TimeZone,
         s.QuietHoursStart?.ToString("HH:mm"), s.QuietHoursEnd?.ToString("HH:mm"), s.HighlightKeywords, s.HealthAlertThreshold);
 
     public static DeviceDto ToDto(this Device d) => new(d.Id, d.Name, d.Platform, d.Language, d.NotificationsEnabled, d.CreatedAt, d.LastSeenAt);

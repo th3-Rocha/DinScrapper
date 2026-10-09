@@ -20,7 +20,8 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
     public void Configure(EntityTypeBuilder<Job> b)
     {
-        b.HasIndex(j => j.LinkedInId).IsUnique();
+        b.HasIndex(j => new { j.Source, j.ExternalId }).IsUnique();
+        b.Property(j => j.ExternalId).HasMaxLength(300);
         b.HasIndex(j => new { j.Status, j.ScrapedAt });
         b.HasIndex(j => j.Company);
         b.HasIndex(j => j.DuplicateKey);
@@ -106,8 +107,8 @@ internal sealed class SeenPostingConfiguration : IEntityTypeConfiguration<SeenPo
 {
     public void Configure(EntityTypeBuilder<SeenPosting> b)
     {
-        b.HasKey(s => s.LinkedInId);
-        b.Property(s => s.LinkedInId).ValueGeneratedNever();
+        b.HasKey(s => new { s.Source, s.ExternalId });
+        b.Property(s => s.ExternalId).HasMaxLength(300);
         b.Property(s => s.Reason).HasMaxLength(50);
         b.HasIndex(s => s.SeenAt);
     }

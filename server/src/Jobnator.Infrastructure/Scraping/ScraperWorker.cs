@@ -76,6 +76,7 @@ public sealed class ScraperWorker(
         {
             var db = scope.ServiceProvider.GetRequiredService<JobnatorDbContext>();
             profiles = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).ToListAsync(ct);
+            // A profile is due when its oldest-run board is due, so all its boards stay in step.
             lastStarts = await db.ScrapeRuns
                 .Where(r => r.ProfileId != null)
                 .GroupBy(r => r.ProfileId!.Value)
@@ -103,11 +104,15 @@ public sealed class ScraperWorker(
         coordinator.SetRunning(profile.Id);
         try
         {
-            await using var scope = scopes.CreateAsyncScope();
-            var run = await scope.ServiceProvider.GetRequiredService<ScrapeService>().RunAsync(profile, ct);
-            var notifications = scope.ServiceProvider.GetRequiredService<NotificationService>();
-            await notifications.NotifyPendingAsync(ct);
-            await CheckHealthAsync(scope.ServiceProvider, profile, run, notifications, ct);
+            var sources = profile.Sources.Count > 0 ? profile.Sources.Distinct().ToList() : [JobSource.LinkedIn];
+            foreach (var source in sources)
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var run = await scope.ServiceProvider.GetRequiredService<ScrapeService>().RunAsync(profile, source, ct);
+                var notifications = scope.ServiceProvider.GetRequiredService<NotificationService>();
+                await notifications.NotifyPendingAsync(ct);
+                await CheckHealthAsync(scope.ServiceProvider, profile, run, notifications, ct);
+            }
         }
         finally
         {
@@ -123,14 +128,14 @@ public sealed class ScraperWorker(
         var settings = await db.Settings.SingleAsync(ct);
         var threshold = Math.Max(1, settings.HealthAlertThreshold);
         var recent = await db.ScrapeRuns.AsNoTracking()
-            .Where(r => r.ProfileId == profile.Id && r.Status != ScrapeRunStatus.Running)
+            .Where(r => r.ProfileId == profile.Id && r.Source == latest.Source && r.Status != ScrapeRunStatus.Running)
             .OrderByDescending(r => r.StartedAt).Take(threshold).ToListAsync(ct);
 
         if (recent.Count < threshold || recent.Any(IsHealthy)) return;
         var now = clock.GetUtcNow();
         if (settings.LastHealthAlertAt is { } lastAlert && now - lastAlert < HealthAlertCooldown) return;
 
-        var reasons = string.Join(", ", recent.Select(r => r.ParseErrors > 0 && r.Status == ScrapeRunStatus.Ok ? "parse" : r.Status.ToString().ToLowerInvariant()).Distinct());
+        var reasons = latest.Source + ": " + string.Join(", ", recent.Select(r => r.ParseErrors > 0 && r.Status == ScrapeRunStatus.Ok ? "parse" : r.Status.ToString().ToLowerInvariant()).Distinct());
         await notifications.SendHealthAlertAsync(recent.Count, reasons, ct);
         settings.LastHealthAlertAt = now;
         await db.SaveChangesAsync(ct);
@@ -173,12 +178,19 @@ public sealed class ScraperWorker(
         var now = clock.GetUtcNow();
 
         var jobCutoff = now.AddDays(-Math.Max(1, settings.RetentionDays));
-        var jobs = await db.Jobs
-            .Where(j => j.ScrapedAt < jobCutoff && j.Status != JobStatus.Saved && j.Status != JobStatus.Applied)
-            .ExecuteDeleteAsync(ct);
+        var expired = db.Jobs.Where(j => j.ScrapedAt < jobCutoff && j.Status != JobStatus.Saved && j.Status != JobStatus.Applied);
 
-        // Remember dropped postings a bit longer than LinkedIn's 24h search window.
-        var seenCutoff = now.AddDays(-Math.Max(3, settings.RetentionDays));
+        // Boards keep listing a job for days: remember deleted ones so they don't come back as "new".
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO seen_postings (source, external_id, reason, seen_at)
+            SELECT source, external_id, 'expired', {now} FROM jobs
+            WHERE scraped_at < {jobCutoff} AND status NOT IN ({(int)JobStatus.Saved}, {(int)JobStatus.Applied})
+            ON CONFLICT DO NOTHING
+            """, ct);
+        var jobs = await expired.ExecuteDeleteAsync(ct);
+
+        // Longer than any board's listing window (Himalayas: 7 days).
+        var seenCutoff = now.AddDays(-Math.Max(14, settings.RetentionDays));
         var seen = await db.SeenPostings.Where(s => s.SeenAt < seenCutoff).ExecuteDeleteAsync(ct);
 
         var runCutoff = now.AddDays(-30);

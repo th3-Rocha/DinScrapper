@@ -3,7 +3,10 @@ namespace Jobnator.Core.Domain;
 public class Job
 {
     public int Id { get; set; }
-    public long LinkedInId { get; set; }
+    public JobSource Source { get; set; }
+
+    /// <summary>Id of the job on its source board (LinkedIn posting id, Gupy id, Himalayas guid…).</summary>
+    public string ExternalId { get; set; } = string.Empty;
 
     public int? ProfileId { get; set; }
     public SearchProfile? Profile { get; set; }

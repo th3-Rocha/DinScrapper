@@ -20,6 +20,7 @@ internal static class DefaultData
         Keywords = "C# OR .NET OR Backend",
         Location = "Brazil",
         WorkplaceTypes = [WorkplaceType.Remote],
+        Sources = [JobSource.LinkedIn, JobSource.Gupy],
         TitleMustContain = ["c#", ".net", "backend", "dotnet"],
         MaxApplicants = 200,
         IntervalMinutes = 30,

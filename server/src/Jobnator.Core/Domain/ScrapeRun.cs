@@ -10,7 +10,7 @@ public class ScrapeRun
     public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? FinishedAt { get; set; }
     public ScrapeRunStatus Status { get; set; } = ScrapeRunStatus.Running;
-    public ScrapeSource Source { get; set; }
+    public JobSource Source { get; set; }
 
     public int CardsFound { get; set; }
     public int New { get; set; }

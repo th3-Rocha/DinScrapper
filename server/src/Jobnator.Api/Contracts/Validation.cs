@@ -33,6 +33,8 @@ public static class Validation
         var e = new Dictionary<string, string[]>();
         if (!SupportedLanguages.IsSupported(s.Language)) e["language"] = [$"One of: {string.Join(", ", SupportedLanguages.All)}."];
         if (s.RetentionDays is < 1 or > 90) e["retentionDays"] = ["Between 1 and 90."];
+        if (s.NotifyMinMatchScore is < 0 or > 100) e["notifyMinMatchScore"] = ["Between 0 and 100."];
+        if (s.NotifyMaxApplicants is < 1) e["notifyMaxApplicants"] = ["Must be positive."];
         if (s.HealthAlertThreshold is < 1 or > 20) e["healthAlertThreshold"] = ["Between 1 and 20."];
         if (!IsTime(s.QuietHoursStart)) e["quietHoursStart"] = ["Format HH:mm."];
         if (!IsTime(s.QuietHoursEnd)) e["quietHoursEnd"] = ["Format HH:mm."];

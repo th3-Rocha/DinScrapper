@@ -14,7 +14,7 @@ public static class JobEndpoints
 
         g.MapGet("/", async (
             JobnatorDbContext db, string? status, string? language, string? workplace, int? profileId,
-            string? q, string? sort, string? cursor, int? limit, CancellationToken ct) =>
+            string? q, string? sort, string? cursor, int? limit, string? source, CancellationToken ct) =>
         {
             var query = db.Jobs.AsNoTracking().AsQueryable();
 
@@ -28,6 +28,9 @@ public static class JobEndpoints
             if (workplaces.Count > 0) query = query.Where(j => workplaces.Contains(j.WorkplaceType));
 
             if (profileId is not null) query = query.Where(j => j.ProfileId == profileId);
+
+            var sources = ParseEnums<JobSource>(source);
+            if (sources.Count > 0) query = query.Where(j => sources.Contains(j.Source));
 
             if (!string.IsNullOrWhiteSpace(q))
             {

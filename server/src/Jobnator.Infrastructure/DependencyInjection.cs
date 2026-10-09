@@ -1,6 +1,7 @@
 using Jobnator.Infrastructure.Notifications;
 using Jobnator.Infrastructure.Persistence;
 using Jobnator.Infrastructure.Scraping;
+using Jobnator.Infrastructure.Sources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,22 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddSingleton(TimeProvider.System);
-        services.AddHttpClient<LinkedInGuestClient>(LinkedInGuestClient.Configure);
+        // Boards are read anonymously: no cookies (Jobrapido blocks clients that return its bot cookie
+        // without running its JavaScript) and compressed responses to save bandwidth.
+        static SocketsHttpHandler Anonymous() => new()
+        {
+            UseCookies = false,
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        };
+        services.AddHttpClient<LinkedInGuestClient>(LinkedInGuestClient.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
+        services.AddScoped<IJobSource, LinkedInSource>();
+        services.AddHttpClient<GupySource>(GupySource.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
+        services.AddScoped<IJobSource>(sp => sp.GetRequiredService<GupySource>());
+        services.AddHttpClient<JobrapidoSource>(JobrapidoSource.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
+        services.AddScoped<IJobSource>(sp => sp.GetRequiredService<JobrapidoSource>());
+        services.AddHttpClient<HimalayasSource>(HimalayasSource.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
+        services.AddScoped<IJobSource>(sp => sp.GetRequiredService<HimalayasSource>());
         services.AddHttpClient<IPushClient, ExpoPushClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddScoped<ScrapeService>();
         services.AddScoped<NotificationService>();

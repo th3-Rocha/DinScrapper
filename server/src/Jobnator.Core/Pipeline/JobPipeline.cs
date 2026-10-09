@@ -11,6 +11,7 @@ public static class FilterReasons
     public const string Language = "language";
     public const string Workplace = "workplace";
     public const string Applicants = "applicants";
+    public const string Location = "location";
     public static string Rule(int id) => $"rule:{id}";
 }
 
@@ -33,8 +34,11 @@ public static class JobPipeline
             return Dropped(FilterReasons.Rule(outcome.Rule!.Id), outcome.Rule);
 
         var language = LanguageDetector.Detect(raw.Description);
-        var profileWorkplace = profile.WorkplaceTypes.Count == 1 ? profile.WorkplaceTypes[0] : WorkplaceType.Unknown;
-        var workplace = WorkplaceClassifier.Classify(raw.Title, raw.Location, raw.Description, profileWorkplace);
+        // LinkedIn applies the profile's workplace filter itself; other boards report it explicitly.
+        var searchWorkplace = raw.Source == JobSource.LinkedIn && profile.WorkplaceTypes.Count == 1 ? profile.WorkplaceTypes[0] : WorkplaceType.Unknown;
+        var workplace = raw.KnownWorkplace != WorkplaceType.Unknown
+            ? raw.KnownWorkplace
+            : WorkplaceClassifier.Classify(raw.Title, raw.Location, raw.Description, searchWorkplace);
         var applicants = ApplicantCountParser.Parse(raw.ApplicantsText);
 
         if (!allowed)
@@ -56,12 +60,16 @@ public static class JobPipeline
 
             if (profile.MaxApplicants is { } max && applicants > max)
                 return Dropped(FilterReasons.Applicants);
+
+            if (raw.LocationRestrictions.Count > 0 && !LocationAllowed(raw.LocationRestrictions, profile.Location))
+                return Dropped(FilterReasons.Location);
         }
 
         var hidden = outcome.Action == RuleAction.Hide;
         var job = new Job
         {
-            LinkedInId = raw.LinkedInId,
+            Source = raw.Source,
+            ExternalId = raw.ExternalId,
             ProfileId = profile.Id,
             Title = Truncate(raw.Title.Length > 0 ? raw.Title : "(untitled)", 500),
             Company = Truncate(raw.Company, 300),
@@ -91,6 +99,18 @@ public static class JobPipeline
     public static string DuplicateKey(string company, string title) =>
         string.Join(' ', TextNormalizer.Words(TextNormalizer.Normalize(company))) + "|" +
         string.Join(' ', TextNormalizer.Words(TextNormalizer.Normalize(title)));
+
+    /// <summary>A remote job restricted to some countries is kept if the profile location mentions one of them.</summary>
+    public static bool LocationAllowed(IReadOnlyList<string> restrictions, string profileLocation)
+    {
+        var location = TextNormalizer.Normalize(profileLocation);
+        if (location.Length == 0) return true;
+        return restrictions.Select(TextNormalizer.Normalize).Any(r =>
+            r.Length > 0 && (location.Contains(r) || r.Contains(location) || r is "worldwide" or "anywhere" ||
+                             (r == "europe" && EuropeanCountries.Any(location.Contains))));
+    }
+
+    private static readonly string[] EuropeanCountries = ["italy", "italia", "europe", "european union", "eu", "portugal", "spain", "germany", "france"];
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
 }

@@ -52,10 +52,32 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("notification_mode");
 
+                    b.Property<bool>("NotifyEasyApplyOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("notify_easy_apply_only");
+
                     b.PrimitiveCollection<int[]>("NotifyLanguages")
                         .IsRequired()
                         .HasColumnType("integer[]")
                         .HasColumnName("notify_languages");
+
+                    b.Property<int?>("NotifyMaxApplicants")
+                        .HasColumnType("integer")
+                        .HasColumnName("notify_max_applicants");
+
+                    b.Property<int>("NotifyMinMatchScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("notify_min_match_score");
+
+                    b.PrimitiveCollection<int[]>("NotifySources")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("notify_sources");
+
+                    b.PrimitiveCollection<int[]>("NotifyWorkplaceTypes")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("notify_workplace_types");
 
                     b.Property<TimeOnly?>("QuietHoursEnd")
                         .HasColumnType("time without time zone")
@@ -281,6 +303,12 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("employment_type");
 
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("external_id");
+
                     b.Property<int?>("HiddenByRuleId")
                         .HasColumnType("integer")
                         .HasColumnName("hidden_by_rule_id");
@@ -292,10 +320,6 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                     b.Property<int>("Language")
                         .HasColumnType("integer")
                         .HasColumnName("language");
-
-                    b.Property<long>("LinkedInId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("linked_in_id");
 
                     b.Property<string>("Location")
                         .IsRequired()
@@ -327,6 +351,10 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("ScrapedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scraped_at");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -361,15 +389,15 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                     b.HasIndex("DuplicateKey")
                         .HasDatabaseName("ix_jobs_duplicate_key");
 
-                    b.HasIndex("LinkedInId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_jobs_linked_in_id");
-
                     b.HasIndex("NotifiedAt")
                         .HasDatabaseName("ix_jobs_notified_at");
 
                     b.HasIndex("ProfileId")
                         .HasDatabaseName("ix_jobs_profile_id");
+
+                    b.HasIndex("Source", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_jobs_source_external_id");
 
                     b.HasIndex("Status", "ScrapedAt")
                         .HasDatabaseName("ix_jobs_status_scraped_at");
@@ -495,6 +523,11 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.PrimitiveCollection<int[]>("Sources")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("sources");
+
                     b.PrimitiveCollection<List<string>>("TitleMustContain")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -513,9 +546,14 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Jobnator.Core.Domain.SeenPosting", b =>
                 {
-                    b.Property<long>("LinkedInId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("linked_in_id");
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("external_id");
 
                     b.Property<string>("Reason")
                         .IsRequired()
@@ -527,7 +565,7 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("seen_at");
 
-                    b.HasKey("LinkedInId")
+                    b.HasKey("Source", "ExternalId")
                         .HasName("pk_seen_postings");
 
                     b.HasIndex("SeenAt")
