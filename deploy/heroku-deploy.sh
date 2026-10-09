@@ -7,7 +7,9 @@ cd "$(dirname "$0")"
 ENV_FILE=".env.production"
 [[ -f "$ENV_FILE" ]] || { echo "Missing deploy/$ENV_FILE — copy .env.production.example and fill it in."; exit 1; }
 
+ENV_HEROKU_API_KEY="${HEROKU_API_KEY:-}"   # an already-exported key wins over an empty one in the file
 set -a; source "$ENV_FILE"; set +a
+HEROKU_API_KEY="${HEROKU_API_KEY:-$ENV_HEROKU_API_KEY}"
 : "${HEROKU_APP_NAME:?Set HEROKU_APP_NAME in $ENV_FILE}"
 : "${DATABASE_URL:?Set DATABASE_URL in $ENV_FILE}"
 
