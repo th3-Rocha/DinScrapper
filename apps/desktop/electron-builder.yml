@@ -1,0 +1,25 @@
+appId: com.jobnator.desktop
+productName: Jobnator
+directories:
+  output: dist
+  buildResources: assets
+files:
+  - out/**/*
+  - assets/**/*
+  - package.json
+# Dependencies are bundled by electron-vite.
+npmRebuild: false
+linux:
+  target: [{ target: AppImage, arch: [x64] }]
+  icon: assets/icon.png
+  category: Utility
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: assets/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: [{ target: dmg, arch: [x64, arm64] }]
+  icon: assets/icon.png
+  category: public.app-category.productivity

@@ -16,3 +16,16 @@ export function applicantsLabel(count: number | null, t: (key: string, opts?: Re
 }
 
 export const LANGUAGE_FLAGS: Record<string, string> = { en: '🇬🇧', pt: '🇧🇷', it: '🇮🇹', unknown: '🌐' }
+
+/** Same rules as the server's NotificationService.ShouldNotify, used by the desktop app for local notifications. */
+export function shouldNotify(job: import('./types').JobSummary, s: import('./types').Settings): boolean {
+  return (
+    job.status === 'new' &&
+    (s.notifyLanguages.length === 0 || s.notifyLanguages.includes(job.language)) &&
+    (s.notifyWorkplaceTypes.length === 0 || s.notifyWorkplaceTypes.includes(job.workplaceType)) &&
+    (s.notifySources.length === 0 || s.notifySources.includes(job.source)) &&
+    job.matchScore >= s.notifyMinMatchScore &&
+    (s.notifyMaxApplicants === null || job.applicantCount === null || job.applicantCount <= s.notifyMaxApplicants) &&
+    (!s.notifyEasyApplyOnly || job.isEasyApply)
+  )
+}
