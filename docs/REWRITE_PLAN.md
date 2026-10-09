@@ -1,7 +1,7 @@
 # Jobnator v2 — Rewrite Plan
 
 Branch: `rewrite/v2`
-Goal: rebuild Jobnator as a **self-hosted, single-user** LinkedIn job hunter that does
+Goal: rebuild Jobnator as a **personal, single-user** LinkedIn job hunter that does
 everything v1 does, but with clean architecture, tests, a real filtering system,
 and a UI in **English, Português (Brasil) and Italiano**.
 
@@ -9,10 +9,12 @@ and a UI in **English, Português (Brasil) and Italiano**.
 
 ## 1. Principles
 
-1. **Self-hosted first.** One `docker compose up` on your own machine/server. No Heroku, no Neon,
-   no cloud dependency except push delivery.
+1. **Runs on Heroku + Neon, like v1.** Production is a Heroku container dyno with a Neon
+   Postgres database. The same image also runs locally with `docker compose` (Postgres container)
+   for development. See §8.1 for the Heroku/Neon constraints that shape the design.
 2. **Single user, but secured.** No accounts — one API token, paired to the phone via QR code.
-   Nothing is reachable without the token (v1 had an open API with `AllowAnyOrigin`).
+   Nothing is reachable without the token. This matters more on Heroku: v1's API is public on
+   the internet with `AllowAnyOrigin`, so anyone with the URL can delete jobs or change settings.
 3. **Rules are data, not code.** Every filter that was hardcoded in v1 (BairesDev, "suporte",
    "Over 200 applicants"…) becomes an editable rule in the app.
 4. **Language-agnostic core.** The server stores codes (`Remote`, `pt`, `Applied`), clients translate.
@@ -42,7 +44,8 @@ and a UI in **English, Português (Brasil) and Italiano**.
 | Mobile: list, tabs, sort, open link, delete all, settings, test push | All kept, plus job detail, search, statuses |
 | Desktop tray app: polling, native notifications, auto-open Chrome, autostart | Ported to the new API (see §9 open questions) |
 | Omarchy bar widget with popup feed and auto-open lock | Ported to the new API |
-| docker-compose | Kept, simplified, with `.env.example` |
+| Heroku container deploy on push to `main` + Neon database | Kept; workflow also runs tests before deploying |
+| docker-compose | Kept for local development, with `.env.example` |
 
 ---
 
@@ -79,7 +82,8 @@ and a UI in **English, Português (Brasil) and Italiano**.
 
 ### Operations
 - Run history screen: cards found / new / filtered (with reason) / errors / duration
-- Saves an HTML snapshot of pages that failed to parse (last 20) for debugging
+- Saves an HTML snapshot of pages that failed to parse (last 20, stored in the database because
+  Heroku's filesystem is wiped on restart) for debugging
 - Pagination: fetch more than the first page of results (configurable max)
 - Basic stats: jobs per day, top companies, filter reasons
 - Export / import of profiles + rules + settings (JSON) for backup
@@ -110,7 +114,7 @@ and a UI in **English, Português (Brasil) and Italiano**.
               └───────────┬────────────┘
                           │ domain events (JobsDiscovered, ScrapeHealthDegraded)
               ┌───────────▼────────────┐
-              │  INotifier             │  ExpoPushNotifier (+ optional NtfyNotifier)
+              │  INotifier             │  ExpoPushNotifier                         
               └────────────────────────┘
 
    Jobnator.Api (ASP.NET Core minimal APIs, /api/v1, token auth, OpenAPI)
@@ -122,7 +126,7 @@ and a UI in **English, Português (Brasil) and Italiano**.
 ### Why HTTP + AngleSharp first
 LinkedIn's guest endpoints (`/jobs-guest/jobs/api/seeMoreJobPostings/search` and
 `/jobs-guest/jobs/api/jobPosting/{id}`) return plain HTML fragments. Parsing them with AngleSharp
-is roughly 10× lighter than running Chromium. Playwright stays as a fallback source behind the same
+is roughly 10× lighter than running Chromium, which matters on a 512 MB Heroku dyno. Playwright stays as a fallback source behind the same
 interface. **Phase 1 starts with a spike to confirm this still works**; if it doesn't, Playwright
 becomes the only source and nothing else changes.
 
@@ -150,12 +154,15 @@ packages/
   api-client/                 # generated TS types + small fetch wrapper
   i18n/                       # shared en / pt-BR / it JSON translations
 deploy/
-  docker-compose.yml
+  docker-compose.yml          # local dev: Postgres + server
   .env.example
 docs/
   REWRITE_PLAN.md
-  self-hosting.md             # setup, Tailscale / remote access, backups
-.github/workflows/ci.yml      # build + test server, typecheck apps (replaces the Heroku deploy)
+  deployment.md               # Heroku + Neon setup, config vars, pairing, local dev
+heroku.yml                    # points to server/Dockerfile
+.github/workflows/
+  ci.yml                      # every push/PR: build + test server, typecheck apps
+  deploy.yml                  # push to main: tests → build image → push to Heroku → release
 ```
 
 The old `backend/`, `mobile/` and `desktop/` folders stay until parity is reached, so they can be
@@ -202,7 +209,7 @@ All under `/api/v1`, `Authorization: Bearer <token>` except `/health` and pairin
 
 ```
 GET    /health
-GET    /pair                       QR (URL + token) — only from localhost/LAN, also printed in logs
+GET    /pair?key=<token>           QR page (URL + token); you open it in your PC browser and scan with the phone
 
 GET    /jobs?status=&language=&workplace=&profileId=&q=&sort=&cursor=
 GET    /jobs/{id}
@@ -236,7 +243,8 @@ or minimal-API filters.
 | Area | Choice | Why |
 |---|---|---|
 | Server | .NET 10, minimal APIs, built-in OpenAPI | Already used in v1, fast, one container |
-| Data | EF Core + **SQLite** (Postgres still possible via provider switch) | Single user, one file in a volume, trivial backups, one fewer container |
+| Data | EF Core + **PostgreSQL** (Neon in production, container locally) | Same as v1; Heroku has no persistent disk |
+| Hosting | **Heroku** container dyno, built and released by GitHub Actions | Same as v1 |
 | HTML | AngleSharp; Playwright fallback | Lighter, testable on fixtures |
 | Scheduling | `BackgroundService` + `PeriodicTimer` + `Channel` for manual triggers | No extra dependency needed |
 | Logging | Built-in `ILogger`, structured, English messages | |
@@ -244,8 +252,22 @@ or minimal-API filters.
 | Mobile | Expo SDK (current), Expo Router, TanStack Query (with offline persistence), i18next + expo-localization, expo-secure-store for the token, NativeWind | Caching, retries and i18n handled properly |
 | Desktop | Electron + React + same api-client + i18n packages | Code reuse |
 | JS monorepo | npm workspaces | Shared types/translations, Expo supports it |
-| Push | Expo Push (current flow); optional ntfy provider | Works with the existing APK |
-| Remote access | Documented: Tailscale (recommended) or a Cloudflare Tunnel | Phone reaches home server anywhere, no open ports |
+| Push | Expo Push (current flow) | Works with the existing APK |
+
+### 8.1 Heroku + Neon constraints
+
+| Constraint | How v2 handles it |
+|---|---|
+| **Eco dynos sleep** after 30 min without HTTP traffic, which stops the background scraper | Use a **Basic** dyno (never sleeps). If you stay on Eco, an external pinger (e.g. a free cron service hitting `/health` every 20 min) keeps it awake; documented as a fallback. On every start the scheduler checks the last run time and scrapes right away if a run is overdue |
+| **512 MB RAM** | AngleSharp/HTTP source by default; Playwright only as fallback, with one page open at a time |
+| **Ephemeral filesystem**, daily dyno restart | Nothing important is stored on disk (debug snapshots go to the DB); the scheduler survives restarts by reading `ScrapeRun` history |
+| **`$PORT` assigned by Heroku** | Server binds to `PORT` (defaults to 5056 locally) |
+| **Neon auto-suspends** idle compute (cold start of a few seconds) | EF Core `EnableRetryOnFailure`, longer connect timeout, Neon **pooled** connection string |
+| Neon gives a `postgres://user:pass@host/db?sslmode=require` URL | `DATABASE_URL` accepts both the URL form and the Npgsql key=value form; converted on startup |
+| Migrations | Applied automatically on startup (`MigrateAsync`) with a lock, so no manual `dotnet ef database update` |
+| Secrets | Heroku config vars: `DATABASE_URL`, `JOBNATOR_API_TOKEN`, `PUBLIC_URL`, optional `EXPO_ACCESS_TOKEN` |
+| Pairing on a remote server (no LAN) | `/pair?key=<token>` renders the QR with `PUBLIC_URL` + token; the QR is also printed in `heroku logs` on startup |
+| Remote access | Heroku already gives a public HTTPS URL, so the phone works on any network (no Tailscale needed) |
 
 ---
 
@@ -255,8 +277,10 @@ Each phase ends with something that runs, and is committed separately on `rewrit
 
 **Phase 0 — Foundation**
 - Solution and project skeletons, `deploy/docker-compose.yml`, `.env.example`, CI (build + test)
-- EF Core model + initial migration, seeding (default profile + v1 rules)
+- EF Core model + initial migration, auto-migrate on startup, seeding (default profile + v1 rules)
+- `DATABASE_URL` parsing (Neon URL or Npgsql format), retry policy, `PORT` binding
 - Token auth, `/health`, `/pair` with QR (URL + token)
+- ✅ Done when: the v2 server boots locally with docker compose **and** against a Neon branch database
 
 **Phase 1 — Scraping core**
 - Spike: confirm guest API endpoints; capture fixture pages in en/pt/it into `tests/fixtures`
@@ -287,22 +311,29 @@ Each phase ends with something that runs, and is committed separately on `rewrit
 - EAS `preview` profile → APK
 - ✅ Done when: the full daily flow works on the phone in all 3 languages
 
-**Phase 4 — Desktop + Omarchy widget** (depending on your answer below)
+**Phase 4 — Desktop + Omarchy widget**
 - Desktop: rebuilt on the api-client/i18n packages, tray, polling (or SSE), native notifications,
   auto-open in browser (using `execFile`/`shell.openExternal`, no shell string building), autostart
 - Omarchy widget: new endpoints + token, keeps the multi-monitor open lock
 
 **Phase 5 — Cutover**
-- `docs/self-hosting.md` (install, Tailscale, backup/restore of the SQLite volume, updating)
+- `docs/deployment.md`: Neon setup (project, pooled connection string), Heroku app + config vars,
+  GitHub secrets (`HEROKU_API_KEY`, `HEROKU_APP_NAME`), pairing the phone, local dev
+- Update `heroku.yml` and `deploy.yml` to build `server/Dockerfile`, run tests first
 - New README in English (short sections in PT/IT optional)
-- Delete `backend/`, old `mobile/`, old `desktop/`, `heroku.yml`, Heroku workflow, `job.html` (moved into fixtures)
-- Merge `rewrite/v2` → `main`
+- Delete `backend/`, old `mobile/`, old `desktop/`, `run.sh` (replaced), `job.html` (moved into fixtures)
+- Database cutover: v2 uses a **new Neon database (or Neon branch)**, so v1 keeps running untouched
+  until v2 is verified; then switch the Heroku `DATABASE_URL` and merge `rewrite/v2` → `main`
+  (merging triggers the Heroku deploy)
 
 ---
 
-## 10. Open questions
+## 10. Decisions
 
-1. **Clients** — keep the desktop app and the Omarchy widget, or focus on server + mobile only?
-2. **Database** — SQLite (recommended) or keep Postgres?
-3. **Push** — keep Expo Push, or also add ntfy (fully self-hosted, needs the ntfy app)?
-4. **Remote access** — how does the phone reach the server outside home (Tailscale, Cloudflare Tunnel, open port)?
+| Question | Decision |
+|---|---|
+| Clients | **All**: server, mobile, Electron desktop, Omarchy widget |
+| Database | **PostgreSQL**: Neon in production, container for local dev |
+| Push | **Expo Push** |
+| Hosting / remote access | **Heroku** (public HTTPS URL, works on any network) |
+| Heroku dyno type | Basic recommended (Eco sleeps and stops the scraper); see §8.1 |
