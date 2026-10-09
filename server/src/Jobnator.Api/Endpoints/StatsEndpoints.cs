@@ -20,9 +20,10 @@ public static class StatsEndpoints
             var perDay = scraped.GroupBy(d => DateOnly.FromDateTime(d.UtcDateTime))
                 .OrderBy(g => g.Key).Select(g => new DayCount(g.Key, g.Count())).ToList();
 
-            var topCompanies = await db.Jobs.AsNoTracking().Where(j => j.Status != JobStatus.Hidden)
-                .GroupBy(j => j.Company).Select(g => new CompanyCount(g.Key, g.Count()))
-                .OrderByDescending(c => c.Count).Take(10).ToListAsync(ct);
+            var topCompanies = (await db.Jobs.AsNoTracking().Where(j => j.Status != JobStatus.Hidden)
+                    .GroupBy(j => j.Company).Select(g => new { Company = g.Key, Count = g.Count() })
+                    .OrderByDescending(c => c.Count).Take(10).ToListAsync(ct))
+                .Select(c => new CompanyCount(c.Company, c.Count)).ToList();
 
             var runs = await db.ScrapeRuns.AsNoTracking().Include(r => r.Profile).Where(r => r.StartedAt >= since7)
                 .OrderByDescending(r => r.StartedAt).ToListAsync(ct);
