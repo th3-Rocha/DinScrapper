@@ -18,6 +18,7 @@ public class JobnatorDbContext(DbContextOptions<JobnatorDbContext> options) : Db
     public DbSet<FailedPageSnapshot> FailedPageSnapshots => Set<FailedPageSnapshot>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<AppSettings> Settings => Set<AppSettings>();
+    public DbSet<SeenPosting> SeenPostings => Set<SeenPosting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(JobnatorDbContext).Assembly);

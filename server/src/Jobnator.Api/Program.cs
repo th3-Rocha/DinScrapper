@@ -25,6 +25,8 @@ builder.Services.Configure<JobnatorOptions>(o =>
 });
 
 builder.Services.AddInfrastructure(config);
+if (config.GetValue("SCRAPER_ENABLED", true))
+    builder.Services.AddScraperWorker();
 
 builder.Services
     .AddAuthentication(ApiTokenAuthenticationHandler.SchemeName)
@@ -61,6 +63,16 @@ if (app.Environment.IsDevelopment())
 
 app.MapSystemEndpoints();
 app.MapPairingEndpoints();
+
+var api = app.MapGroup("/api/v1");
+api.MapJobEndpoints();
+api.MapProfileEndpoints();
+api.MapRuleEndpoints();
+api.MapScrapeEndpoints();
+api.MapSettingsEndpoints();
+api.MapDeviceEndpoints();
+api.MapStatsEndpoints();
+api.MapBackupEndpoints();
 
 var options = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<JobnatorOptions>>().Value;
 if (options.MigrateOnStartup)

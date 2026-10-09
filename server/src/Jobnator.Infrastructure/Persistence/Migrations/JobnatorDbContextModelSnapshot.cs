@@ -44,6 +44,10 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("language");
 
+                    b.Property<DateTimeOffset?>("LastHealthAlertAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_health_alert_at");
+
                     b.Property<int>("NotificationMode")
                         .HasColumnType("integer")
                         .HasColumnName("notification_mode");
@@ -64,6 +68,12 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                     b.Property<int>("RetentionDays")
                         .HasColumnType("integer")
                         .HasColumnName("retention_days");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone");
 
                     b.HasKey("Id")
                         .HasName("pk_app_settings");
@@ -255,6 +265,12 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("description");
 
+                    b.Property<string>("DuplicateKey")
+                        .IsRequired()
+                        .HasMaxLength(800)
+                        .HasColumnType("character varying(800)")
+                        .HasColumnName("duplicate_key");
+
                     b.Property<int?>("DuplicateOfJobId")
                         .HasColumnType("integer")
                         .HasColumnName("duplicate_of_job_id");
@@ -295,6 +311,10 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("note");
+
+                    b.Property<DateTimeOffset?>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
 
                     b.Property<DateTimeOffset?>("PostedAt")
                         .HasColumnType("timestamp with time zone")
@@ -338,9 +358,15 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                     b.HasIndex("Company")
                         .HasDatabaseName("ix_jobs_company");
 
+                    b.HasIndex("DuplicateKey")
+                        .HasDatabaseName("ix_jobs_duplicate_key");
+
                     b.HasIndex("LinkedInId")
                         .IsUnique()
                         .HasDatabaseName("ix_jobs_linked_in_id");
+
+                    b.HasIndex("NotifiedAt")
+                        .HasDatabaseName("ix_jobs_notified_at");
 
                     b.HasIndex("ProfileId")
                         .HasDatabaseName("ix_jobs_profile_id");
@@ -483,6 +509,31 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasName("pk_profiles");
 
                     b.ToTable("profiles", (string)null);
+                });
+
+            modelBuilder.Entity("Jobnator.Core.Domain.SeenPosting", b =>
+                {
+                    b.Property<long>("LinkedInId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("linked_in_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.HasKey("LinkedInId")
+                        .HasName("pk_seen_postings");
+
+                    b.HasIndex("SeenAt")
+                        .HasDatabaseName("ix_seen_postings_seen_at");
+
+                    b.ToTable("seen_postings", (string)null);
                 });
 
             modelBuilder.Entity("Jobnator.Core.Domain.FilterRule", b =>

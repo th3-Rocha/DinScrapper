@@ -23,6 +23,9 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         b.HasIndex(j => j.LinkedInId).IsUnique();
         b.HasIndex(j => new { j.Status, j.ScrapedAt });
         b.HasIndex(j => j.Company);
+        b.HasIndex(j => j.DuplicateKey);
+        b.HasIndex(j => j.NotifiedAt);
+        b.Property(j => j.DuplicateKey).HasMaxLength(800);
 
         b.Property(j => j.Title).HasMaxLength(500);
         b.Property(j => j.Company).HasMaxLength(300);
@@ -95,5 +98,17 @@ internal sealed class AppSettingsConfiguration : IEntityTypeConfiguration<AppSet
         b.ToTable("app_settings");
         b.Property(s => s.Id).ValueGeneratedNever();
         b.Property(s => s.Language).HasMaxLength(10);
+        b.Property(s => s.TimeZone).HasMaxLength(64);
+    }
+}
+
+internal sealed class SeenPostingConfiguration : IEntityTypeConfiguration<SeenPosting>
+{
+    public void Configure(EntityTypeBuilder<SeenPosting> b)
+    {
+        b.HasKey(s => s.LinkedInId);
+        b.Property(s => s.LinkedInId).ValueGeneratedNever();
+        b.Property(s => s.Reason).HasMaxLength(50);
+        b.HasIndex(s => s.SeenAt);
     }
 }

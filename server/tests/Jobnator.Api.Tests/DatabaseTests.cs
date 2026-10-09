@@ -50,6 +50,7 @@ public class DatabaseTests(PostgresFixture postgres) : IClassFixture<PostgresFix
             b.UseEnvironment("Testing");
             b.UseSetting("JOBNATOR_API_TOKEN", AuthTests.Token);
             b.UseSetting("DATABASE_URL", postgres.ConnectionString);
+            b.UseSetting("SCRAPER_ENABLED", "false");
         });
     }
 

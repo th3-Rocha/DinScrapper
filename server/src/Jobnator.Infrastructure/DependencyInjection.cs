@@ -1,4 +1,6 @@
+using Jobnator.Infrastructure.Notifications;
 using Jobnator.Infrastructure.Persistence;
+using Jobnator.Infrastructure.Scraping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +25,20 @@ public static class DependencyInjection
                 .MigrationsHistoryTable(JobnatorDbContext.MigrationsHistoryTable))
             .UseSnakeCaseNamingConvention());
 
+        services.AddSingleton(TimeProvider.System);
+        services.AddHttpClient<LinkedInGuestClient>(LinkedInGuestClient.Configure);
+        services.AddHttpClient<IPushClient, ExpoPushClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
+        services.AddScoped<ScrapeService>();
+        services.AddScoped<NotificationService>();
+        services.AddSingleton<ScrapeCoordinator>();
+
+        return services;
+    }
+
+    /// <summary>The background scraper. Separate so tests can run the API without it.</summary>
+    public static IServiceCollection AddScraperWorker(this IServiceCollection services)
+    {
+        services.AddHostedService<ScraperWorker>();
         return services;
     }
 }

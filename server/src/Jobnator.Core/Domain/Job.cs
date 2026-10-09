@@ -32,6 +32,12 @@ public class Job
     public int? HiddenByRuleId { get; set; }
     public string? Note { get; set; }
 
+    /// <summary>Normalized "company|title", used to detect reposts.</summary>
+    public string DuplicateKey { get; set; } = string.Empty;
+
+    /// <summary>When the push for this job was handled (sent, digested or skipped). Null = pending.</summary>
+    public DateTimeOffset? NotifiedAt { get; set; }
+
     /// <summary>Set when this job looks like a repost of an earlier one.</summary>
     public int? DuplicateOfJobId { get; set; }
 

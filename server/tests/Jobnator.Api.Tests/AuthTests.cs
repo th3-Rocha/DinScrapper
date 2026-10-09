@@ -18,6 +18,7 @@ public class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTests.Fact
             builder.UseSetting("JOBNATOR_API_TOKEN", Token);
             builder.UseSetting("DATABASE_URL", "Host=unused;Database=unused");
             builder.UseSetting("MIGRATE_ON_STARTUP", "false");
+            builder.UseSetting("SCRAPER_ENABLED", "false");
             builder.UseSetting("PUBLIC_URL", "https://jobnator.example.com");
         }
     }

@@ -13,6 +13,8 @@ public class AppSettings
 
     public NotificationMode NotificationMode { get; set; } = NotificationMode.PerJob;
     public List<JobLanguage> NotifyLanguages { get; set; } = [];
+    /// <summary>IANA time zone used for quiet hours, e.g. America/Sao_Paulo.</summary>
+    public string TimeZone { get; set; } = "America/Sao_Paulo";
     public TimeOnly? QuietHoursStart { get; set; }
     public TimeOnly? QuietHoursEnd { get; set; }
 
@@ -21,4 +23,5 @@ public class AppSettings
 
     /// <summary>Consecutive failed/empty runs before a health alert is pushed.</summary>
     public int HealthAlertThreshold { get; set; } = 3;
+    public DateTimeOffset? LastHealthAlertAt { get; set; }
 }
