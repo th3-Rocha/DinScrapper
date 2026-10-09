@@ -1,1 +1,7 @@
 node_modules/
+
+# Leftover local build outputs from v1 (backend/, mobile/, desktop/ were removed in v2).
+# Safe to delete from disk.
+/backend/
+/mobile/
+/desktop/
