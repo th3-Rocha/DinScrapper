@@ -79,6 +79,13 @@ BarWidget {
     function show() { root.open() }
     function hide() { root.close() }
     function toggle() { root.togglePanel() }
+    // Opens the panel on a tab: new | inbox | saved | applied | settings
+    function tab(name: string) {
+      if (!panelLoader.item) return
+      panelLoader.item.activeTab = name
+      if (name === "settings") panelLoader.item.fetchServerSettings()
+      root.open()
+    }
   }
 
   WidgetButton {

@@ -19,9 +19,9 @@ Panel {
   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property color dimForeground: Qt.darker(contentForeground, 1.3)
 
-  // ---- i18n (en / pt-BR / it, from the system locale)
+  // ---- i18n (en / pt-BR / it): the language chosen in the server settings, else the system locale
   readonly property string lang: {
-    var l = Qt.locale().name.toLowerCase()
+    var l = ((serverSettings && serverSettings.language) || Qt.locale().name).toLowerCase()
     return l.indexOf("pt") === 0 ? "pt" : (l.indexOf("it") === 0 ? "it" : "en")
   }
   readonly property var strings: ({
