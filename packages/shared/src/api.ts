@@ -109,7 +109,10 @@ export function createApi(config: ApiConfig) {
       update: (id: number, body: { status?: JobStatus; note?: string }) => patch<JobSummary>(`${v1}/jobs/${id}`, body),
       block: (id: number, body: { target: RuleTarget; value?: string; action?: RuleAction }) =>
         post<{ rule: Rule; hiddenCount: number }>(`${v1}/jobs/${id}/block`, body),
+      /** Deletes new/seen/dismissed/hidden jobs (or the given statuses). Saved and applied are kept. */
       clear: (statuses?: JobStatus[]) => del<{ deleted: number }>(`${v1}/jobs${toQuery({ status: statuses?.join(',') })}`),
+      /** Deletes every job, including saved and applied. */
+      clearAll: () => del<{ deleted: number }>(`${v1}/jobs?all=true`),
     },
 
     profiles: {

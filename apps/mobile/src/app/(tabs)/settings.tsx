@@ -119,6 +119,30 @@ export default function SettingsScreen() {
     }
   }
 
+  function deleteJobs() {
+    const run = async (everything: boolean) => {
+      try {
+        const r = everything ? await api.jobs.clearAll() : await api.jobs.clear()
+        toast(t('settings.deleted', { count: r.deleted }))
+        qc.invalidateQueries({ queryKey: qk.jobs })
+        qc.invalidateQueries({ queryKey: qk.stats })
+      } catch (e) {
+        toast(errorMessage(e, t))
+      }
+    }
+    Alert.alert(t('settings.deleteJobs'), t('settings.deleteConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.deleteKeepSaved'), onPress: () => run(false) },
+      {
+        text: t('settings.deleteEverything'), style: 'destructive',
+        onPress: () => Alert.alert(t('settings.deleteEverything'), t('settings.deleteEverythingConfirm'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('settings.deleteEverything'), style: 'destructive', onPress: () => run(true) },
+        ]),
+      },
+    ])
+  }
+
   async function exportBackup() {
     const backup = await api.exportBackup()
     const json = JSON.stringify(backup, null, 2)
@@ -204,6 +228,10 @@ export default function SettingsScreen() {
           <View style={{ flex: 1 }}><Button kind="secondary" compact label={t('settings.export')} onPress={exportBackup} /></View>
           <View style={{ flex: 1 }}><Button kind="secondary" compact label={t('settings.import')} onPress={() => setImportOpen(true)} /></View>
         </Row>
+      </Section>
+
+      <Section title={t('settings.dangerZone')} hint={t('settings.deleteJobsHint')}>
+        <Button kind="danger" compact label={t('settings.deleteJobs')} onPress={deleteJobs} />
       </Section>
 
       <Section title={t('settings.server')}>

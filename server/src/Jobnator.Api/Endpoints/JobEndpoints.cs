@@ -103,11 +103,20 @@ public static class JobEndpoints
             return Results.Ok(new BlockJobResponse(rule.ToDto(), hidden));
         });
 
-        // Bulk clear. Saved/applied jobs are only deleted when explicitly listed.
-        g.MapDelete("/", async (JobnatorDbContext db, string? status, CancellationToken ct) =>
+        // Bulk delete. By default saved/applied jobs are kept; `all=true` deletes every job.
+        // Deleted jobs are remembered, so the boards that still list them don't bring them back as "new".
+        g.MapDelete("/", async (JobnatorDbContext db, TimeProvider clock, string? status, bool? all, CancellationToken ct) =>
         {
-            var statuses = ParseEnums<JobStatus>(status);
+            var statuses = all == true ? Enum.GetValues<JobStatus>().ToList() : ParseEnums<JobStatus>(status);
             if (statuses.Count == 0) statuses = [JobStatus.New, JobStatus.Seen, JobStatus.Dismissed, JobStatus.Hidden];
+
+            var codes = statuses.Select(s => (int)s).ToArray();
+            var now = clock.GetUtcNow();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO seen_postings (source, external_id, reason, seen_at)
+                SELECT source, external_id, 'cleared', {now} FROM jobs WHERE status = ANY({codes})
+                ON CONFLICT DO NOTHING
+                """, ct);
             var deleted = await db.Jobs.Where(j => statuses.Contains(j.Status)).ExecuteDeleteAsync(ct);
             return Results.Ok(new { deleted });
         });

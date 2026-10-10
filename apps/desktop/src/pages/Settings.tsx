@@ -47,6 +47,16 @@ export default function SettingsPage({ prefs, onChanged }: { prefs: Prefs; onCha
     } catch (e) { toast(errorText(e, t)) }
   }
 
+  async function deleteJobs(everything: boolean) {
+    if (!confirm(t(everything ? 'settings.deleteEverythingConfirm' : 'settings.deleteConfirm'))) return
+    try {
+      const r = everything ? await api.jobs.clearAll() : await api.jobs.clear()
+      toast(t('settings.deleted', { count: r.deleted }))
+      qc.invalidateQueries({ queryKey: ['jobs'] })
+      qc.invalidateQueries({ queryKey: ['stats'] })
+    } catch (e) { toast(errorText(e, t)) }
+  }
+
   async function exportBackup() {
     const json = JSON.stringify(await api.exportBackup(), null, 2)
     await navigator.clipboard.writeText(json)
@@ -143,6 +153,13 @@ export default function SettingsPage({ prefs, onChanged }: { prefs: Prefs; onCha
             <div className="row"><button className="btn" disabled={!importText.trim()} onClick={importBackup}>{t('settings.import')}</button><button className="btn ghost" onClick={() => setImportText(null)}>{t('common.cancel')}</button></div>
           </div>
         )}
+      </Section>
+
+      <Section title={t('settings.dangerZone')} hint={t('settings.deleteJobsHint')}>
+        <div className="row wrap">
+          <button className="btn danger sm" onClick={() => deleteJobs(false)}>{t('settings.deleteKeepSaved')}</button>
+          <button className="btn danger sm" onClick={() => deleteJobs(true)}>{t('settings.deleteEverything')}</button>
+        </div>
       </Section>
 
       <Section title={t('settings.server')}>

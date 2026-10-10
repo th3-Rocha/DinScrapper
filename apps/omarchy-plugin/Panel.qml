@@ -147,6 +147,7 @@ Panel {
   property bool isScraping: false
   property bool loadingJobs: false
   property bool autoOpen: false
+  property string confirmDelete: ""   // "" | "some" | "all": which delete button is waiting for a second click
 
   property string activeTab: "jobs"   // jobs | detail | filters | searches | activity | settings
 
@@ -433,11 +434,13 @@ Panel {
     })
   }
 
-  function clearJobs() {
-    run("DELETE", "/api/v1/jobs", undefined, function(code, text) {
+  // everything = true also deletes saved and applied jobs.
+  function clearJobs(everything) {
+    run("DELETE", "/api/v1/jobs" + (everything ? "?all=true" : ""), undefined, function(code, text) {
       var n = 0
       try { n = JSON.parse(text).deleted } catch (e) {}
-      say(code === 0 ? n + " job(s) deleted (saved and applied are kept)." : "Could not clear the list.")
+      say(code !== 0 ? "Could not delete the jobs." : n + " job(s) deleted" + (everything ? "." : " (saved and applied are kept)."))
+      root.confirmDelete = ""
       root.seenJobMap = ({})
       refresh()
     })
@@ -651,6 +654,7 @@ Panel {
   }
   Timer { id: scrapeRefreshTimer; interval: 90000; onTriggered: root.refresh() }
   Timer { id: flashTimer; interval: 6000; onTriggered: root.flash = "" }
+  Timer { id: confirmDeleteTimer; interval: 5000; onTriggered: root.confirmDelete = "" }
   Timer { id: searchDebounce; interval: 400; onTriggered: root.fetchList() }
 
   Component {
@@ -745,7 +749,7 @@ Panel {
               Button { text: root.isScraping ? "Searching…" : "🚀 Search now"; bordered: true; accent: Color.accent; onClicked: root.triggerScrape() }
               Button { text: root.loadingJobs ? "…" : "↻ Refresh"; onClicked: root.refresh() }
               Button { text: (root.showFilters ? "▾" : "▸") + " Filters"; selected: root.languageFilter !== "" || root.workplaceFilter !== "" || root.sourceFilter !== ""; onClicked: root.showFilters = !root.showFilters }
-              Button { text: "🗑 Clear"; onClicked: root.clearJobs() }
+              Button { text: "🗑 Clear"; onClicked: root.clearJobs(false) }
             }
 
             Flow {
@@ -1341,6 +1345,25 @@ Panel {
               }
 
               Button { text: "Save settings"; bordered: true; accent: Color.accent; onClicked: root.saveSettings() }
+
+              PanelSeparator { foreground: root.contentForeground }
+              PanelSectionHeader { text: "Delete jobs"; foreground: root.contentForeground }
+              Note { width: parent.width; color: root.dimForeground; text: "Removes the jobs found so far. They are remembered, so they won't come back in the next searches." }
+              Row {
+                spacing: Style.space(6)
+                Button {
+                  text: root.confirmDelete === "some" ? "Click again to confirm" : "🗑 Delete jobs (keep saved and applied)"
+                  bordered: true
+                  accent: root.badColor
+                  onClicked: { if (root.confirmDelete === "some") root.clearJobs(false); else { root.confirmDelete = "some"; confirmDeleteTimer.restart() } }
+                }
+                Button {
+                  text: root.confirmDelete === "all" ? "Click again to confirm" : "Delete everything"
+                  bordered: true
+                  accent: root.badColor
+                  onClicked: { if (root.confirmDelete === "all") root.clearJobs(true); else { root.confirmDelete = "all"; confirmDeleteTimer.restart() } }
+                }
+              }
 
               PanelSeparator { foreground: root.contentForeground }
               PanelSectionHeader { text: "Server"; foreground: root.contentForeground }

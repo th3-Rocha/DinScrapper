@@ -62,6 +62,36 @@ public class EndpointSmokeTests(PostgresFixture postgres) : IClassFixture<Postgr
         Assert.True(res.StatusCode == HttpStatusCode.OK, $"{url} → {(int)res.StatusCode}: {await res.Content.ReadAsStringAsync()}");
     }
 
+    // Runs last in this class's shared database (xUnit orders by name within a class is not guaranteed,
+    // so it only asserts on its own effects).
+    [SkippableFact]
+    public async Task Deleting_jobs_keeps_saved_by_default_and_remembers_what_was_deleted()
+    {
+        var client = await ClientWithDataAsync();
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Testing");
+            b.UseSetting("JOBNATOR_API_TOKEN", AuthTests.Token);
+            b.UseSetting("DATABASE_URL", postgres.ConnectionString);
+            b.UseSetting("SCRAPER_ENABLED", "false");
+        });
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<JobnatorDbContext>();
+        db.Jobs.AddRange(
+            new Job { Source = JobSource.Talent, ExternalId = "del-new", Title = "x", Company = "DelCo", Description = "x" },
+            new Job { Source = JobSource.Talent, ExternalId = "del-saved", Title = "x", Company = "DelCo", Description = "x", Status = JobStatus.Saved });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync("/api/v1/jobs")).StatusCode);
+        Assert.False(db.Jobs.Any(j => j.ExternalId == "del-new"));
+        Assert.True(db.Jobs.Any(j => j.ExternalId == "del-saved"));
+        Assert.True(db.SeenPostings.Any(s => s.Source == JobSource.Talent && s.ExternalId == "del-new"));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync("/api/v1/jobs?all=true")).StatusCode);
+        Assert.False(db.Jobs.Any());
+        Assert.True(db.SeenPostings.Any(s => s.ExternalId == "del-saved"));
+    }
+
     [SkippableFact]
     public async Task Pausing_the_scraper_is_saved_and_reported()
     {

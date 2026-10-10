@@ -284,7 +284,15 @@
     "notifyFiltersHelp": "Nessuna selezione = nessun limite.",
     "pause": "Metti in pausa le ricerche",
     "pauseHint": "Ferma le ricerche automatiche e lascia dormire il database (risparmia ore di Neon). \"Cerca ora\" continua a funzionare.",
-    "searching": "Ricerca"
+    "searching": "Ricerca",
+    "deleteJobs": "Elimina tutte le offerte",
+    "deleteJobsHint": "Rimuove le offerte trovate finora. Vengono ricordate, quindi non tornano nelle prossime ricerche.",
+    "deleteKeepSaved": "Elimina (mantieni salvate e candidature)",
+    "deleteEverything": "Elimina tutto",
+    "deleteConfirm": "Eliminare le offerte trovate finora?",
+    "deleteEverythingConfirm": "Eliminare TUTTE le offerte, comprese quelle salvate e con candidatura? Non si può annullare.",
+    "deleted": "{{count}} offerte eliminate",
+    "dangerZone": "Dati"
   },
   "time": {
     "justNow": "adesso",

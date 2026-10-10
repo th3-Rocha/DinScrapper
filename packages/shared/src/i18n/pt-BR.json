@@ -284,7 +284,15 @@
     "notifyFiltersHelp": "Nada selecionado = sem restrição.",
     "pause": "Pausar buscas",
     "pauseHint": "Para as buscas automáticas e deixa o banco dormir (economiza horas do Neon). \"Buscar agora\" continua funcionando.",
-    "searching": "Busca"
+    "searching": "Busca",
+    "deleteJobs": "Apagar todas as vagas",
+    "deleteJobsHint": "Remove as vagas encontradas até agora. Elas ficam lembradas, então não voltam nas próximas buscas.",
+    "deleteKeepSaved": "Apagar (manter salvas e candidatadas)",
+    "deleteEverything": "Apagar tudo",
+    "deleteConfirm": "Apagar as vagas encontradas até agora?",
+    "deleteEverythingConfirm": "Apagar TODAS as vagas, inclusive salvas e candidatadas? Não dá para desfazer.",
+    "deleted": "{{count}} vagas apagadas",
+    "dangerZone": "Dados"
   },
   "time": {
     "justNow": "agora",

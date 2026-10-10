@@ -284,7 +284,15 @@
     "notifyFiltersHelp": "Empty selections mean no restriction.",
     "pause": "Pause searches",
     "pauseHint": "Stops the scheduled searches and lets the database sleep (saves Neon hours). \"Search now\" still works.",
-    "searching": "Searching"
+    "searching": "Searching",
+    "deleteJobs": "Delete all jobs",
+    "deleteJobsHint": "Removes the jobs found so far. They are remembered, so they won't come back in the next searches.",
+    "deleteKeepSaved": "Delete (keep saved and applied)",
+    "deleteEverything": "Delete everything",
+    "deleteConfirm": "Delete the jobs found so far?",
+    "deleteEverythingConfirm": "Delete ALL jobs, including saved and applied? This cannot be undone.",
+    "deleted": "{{count}} jobs deleted",
+    "dangerZone": "Data"
   },
   "time": {
     "justNow": "just now",
