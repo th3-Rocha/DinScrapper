@@ -1,17 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import * as Notifications from 'expo-notifications'
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { Loading } from '@/components/ui'
 import { currentLanguage, loadSavedLanguage } from '@/lib/i18n'
-import { ACTION_DISMISS, ACTION_SAVE, registerForPush } from '@/lib/push'
+import { ACTION_DISMISS, ACTION_SAVE, listenToNotificationTaps, registerForPush } from '@/lib/push'
 import { SessionProvider, useSession } from '@/lib/session'
 import { useTheme } from '@/lib/theme'
+
+// A render error in any screen shows expo-router's error screen (with retry) instead of closing the app.
+export { ErrorBoundary } from 'expo-router'
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
@@ -24,10 +25,7 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    loadSavedLanguage().finally(() => {
-      setReady(true)
-      SplashScreen.hideAsync().catch(() => undefined)
-    })
+    loadSavedLanguage().finally(() => setReady(true))
   }, [])
   if (!ready) return null
 
@@ -44,19 +42,15 @@ export default function RootLayout() {
 
 function Navigator() {
   const { session, loading, api } = useSession()
-  const segments = useSegments()
   const router = useRouter()
   const c = useTheme()
   const scheme = useColorScheme()
   const { t } = useTranslation()
 
-  // Without a session only the onboarding and pairing deep link are reachable.
+  // The splash screen stays up until we know whether there is a saved session.
   useEffect(() => {
-    if (loading) return
-    const open = segments[0] === 'onboarding' || segments[0] === 'pair'
-    if (!session && !open) router.replace('/onboarding')
-    if (session && segments[0] === 'onboarding') router.replace('/')
-  }, [session, loading, segments, router])
+    if (!loading) SplashScreen.hideAsync().catch(() => undefined)
+  }, [loading])
 
   // Register this phone for pushes once connected (refreshes token/language on every start).
   useEffect(() => {
@@ -66,24 +60,21 @@ function Navigator() {
   // Tapping a notification opens the job; the action buttons update it without opening the app.
   useEffect(() => {
     if (!api) return
-    const handle = (response: Notifications.NotificationResponse) => {
-      const data = response.notification.request.content.data as { jobId?: number; type?: string }
-      if (!data?.jobId) {
-        if (data?.type === 'health') router.push('/activity')
+    return listenToNotificationTaps((tap) => {
+      if (!tap.jobId) {
+        if (tap.type === 'health') router.push('/activity')
         return
       }
-      if (response.actionIdentifier === ACTION_SAVE) api.jobs.update(data.jobId, { status: 'saved' }).catch(() => undefined)
-      else if (response.actionIdentifier === ACTION_DISMISS) api.jobs.update(data.jobId, { status: 'dismissed' }).catch(() => undefined)
-      else router.push(`/job/${data.jobId}`)
+      if (tap.action === ACTION_SAVE) api.jobs.update(tap.jobId, { status: 'saved' }).catch(() => undefined)
+      else if (tap.action === ACTION_DISMISS) api.jobs.update(tap.jobId, { status: 'dismissed' }).catch(() => undefined)
+      else router.push(`/job/${tap.jobId}`)
       queryClient.invalidateQueries({ queryKey: ['jobs'] })
-    }
-    const last = Notifications.getLastNotificationResponse()
-    if (last) handle(last)
-    const sub = Notifications.addNotificationResponseReceivedListener(handle)
-    return () => sub.remove()
+    })
   }, [api, router])
 
-  if (loading) return <Loading />
+  // Same pattern as waiting for fonts: nothing is rendered (the splash screen is still up) until the
+  // saved session is read, so the navigator mounts once with the right screens.
+  if (loading) return null
 
   const header = {
     headerStyle: { backgroundColor: c.bg },
@@ -95,14 +86,20 @@ function Navigator() {
   return (
     <>
       <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+      {/* The navigator is always mounted; guards decide which screens exist, so there is no manual
+          redirect racing the first render. Without a session only onboarding and the pairing link are reachable. */}
       <Stack screenOptions={header}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="job/[id]" options={{ title: '' }} />
+          <Stack.Screen name="profiles/index" options={{ title: t('profiles.title') }} />
+          <Stack.Screen name="profiles/[id]" options={{ title: t('profiles.edit') }} />
+          <Stack.Screen name="rule/[id]" options={{ title: t('rules.edit'), presentation: 'modal' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
         <Stack.Screen name="pair" options={{ headerShown: false }} />
-        <Stack.Screen name="job/[id]" options={{ title: '' }} />
-        <Stack.Screen name="profiles/index" options={{ title: t('profiles.title') }} />
-        <Stack.Screen name="profiles/[id]" options={{ title: t('profiles.edit') }} />
-        <Stack.Screen name="rule/[id]" options={{ title: t('rules.edit'), presentation: 'modal' }} />
       </Stack>
     </>
   )
