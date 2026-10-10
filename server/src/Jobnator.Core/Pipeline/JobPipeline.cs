@@ -43,13 +43,7 @@ public static class JobPipeline
 
         if (!allowed)
         {
-            if (profile.TitleMustContain.Count > 0)
-            {
-                var title = TextNormalizer.Normalize(raw.Title);
-                var hit = profile.TitleMustContain.Any(term => title.Contains(TextNormalizer.Normalize(term)) ||
-                                                               (term.Equals("c#", StringComparison.OrdinalIgnoreCase) && title.Contains("c sharp")));
-                if (!hit) return Dropped(FilterReasons.Title);
-            }
+            if (!TitleMatches(profile, raw.Title)) return Dropped(FilterReasons.Title);
 
             if (profile.AcceptedLanguages.Count > 0 && language != JobLanguage.Unknown && !profile.AcceptedLanguages.Contains(language))
                 return Dropped(FilterReasons.Language);
@@ -93,6 +87,15 @@ public static class JobPipeline
         return new PipelineResult(job, null, outcome.Rule);
 
         static PipelineResult Dropped(string reason, FilterRule? rule = null) => new(null, reason, rule);
+    }
+
+    /// <summary>True when the profile has no title terms, or the title contains at least one of them.</summary>
+    public static bool TitleMatches(SearchProfile profile, string rawTitle)
+    {
+        if (profile.TitleMustContain.Count == 0) return true;
+        var title = TextNormalizer.Normalize(rawTitle);
+        return profile.TitleMustContain.Any(term => title.Contains(TextNormalizer.Normalize(term)) ||
+                                                    (term.Equals("c#", StringComparison.OrdinalIgnoreCase) && title.Contains("c sharp")));
     }
 
     /// <summary>Key used to spot reposts: same company and title, ignoring case/accents/punctuation.</summary>

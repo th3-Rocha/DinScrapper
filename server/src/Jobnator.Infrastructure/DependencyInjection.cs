@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<IJobSource>(sp => sp.GetRequiredService<GupySource>());
         services.AddHttpClient<JobrapidoSource>(JobrapidoSource.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
         services.AddScoped<IJobSource>(sp => sp.GetRequiredService<JobrapidoSource>());
+        services.AddHttpClient<TalentSource>(TalentSource.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
+        services.AddScoped<IJobSource>(sp => sp.GetRequiredService<TalentSource>());
         services.AddHttpClient<HimalayasSource>(HimalayasSource.Configure).ConfigurePrimaryHttpMessageHandler(Anonymous);
         services.AddScoped<IJobSource>(sp => sp.GetRequiredService<HimalayasSource>());
         services.AddHttpClient<IPushClient, ExpoPushClient>(c => c.Timeout = TimeSpan.FromSeconds(15));

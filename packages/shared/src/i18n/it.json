@@ -186,7 +186,7 @@
     "deleteConfirm": "Eliminare questa ricerca? Vengono eliminati anche i suoi filtri.",
     "empty": "Nessuna ricerca. Aggiungine una per iniziare a trovare offerte.",
     "sources": "Piattaforme",
-    "sourcesHelp": "Gupy: Brasile · Jobrapido: Italia · Himalayas: remoto in tutto il mondo"
+    "sourcesHelp": "Gupy: Brasile · Talent.com: Italia, Brasile e altri · Himalayas: remoto in tutto il mondo · Jobrapido: Italia (bloccata sui server cloud)"
   },
   "activity": {
     "title": "Attività",
@@ -303,6 +303,7 @@
     "linkedIn": "LinkedIn",
     "gupy": "Gupy",
     "jobrapido": "Jobrapido",
-    "himalayas": "Himalayas"
+    "himalayas": "Himalayas",
+    "talent": "Talent.com"
   }
 }

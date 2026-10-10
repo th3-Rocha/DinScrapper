@@ -93,3 +93,45 @@ public class OtherSourcesTests
     public void Splits_boolean_keywords(string keywords, string[] expected) =>
         Assert.Equal(expected, SearchTerms.Split(keywords));
 }
+
+public class TalentSourceTests
+{
+    private static readonly DateTimeOffset FixtureDay = new(2026, 10, 10, 0, 0, 0, TimeSpan.Zero);
+    private static string Fixture(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+
+    [Theory]
+    [InlineData("Italy", "https://it.talent.com", "Italia")]
+    [InlineData("Milano, Italia", "https://it.talent.com", "Milano, Italia")]
+    [InlineData("Brazil", "https://br.talent.com", "Brasil")]
+    [InlineData("European Union", "https://www.talent.com", "European Union")]
+    public void Picks_country_site(string profileLocation, string baseUrl, string location) =>
+        Assert.Equal((baseUrl, location), TalentSource.ResolveSite(profileLocation));
+
+    [Fact]
+    public void Parses_search_cards()
+    {
+        var listings = TalentSource.ParseSearch(Fixture("talent-search.html"), "https://it.talent.com", FixtureDay);
+
+        Assert.True(listings.Count >= 10);
+        var first = listings[0];
+        Assert.Equal("640743672554979860", first.ExternalId);
+        Assert.Equal("Junior C#.NET / Angular Developer", first.Title);
+        Assert.Equal("col group", first.Company);
+        Assert.Equal("Belpasso, Catania, IT", first.Location);
+        Assert.Equal("https://it.talent.com/view?id=640743672554979860", first.Url);
+        Assert.NotNull(first.ListedDate);
+    }
+
+    [Fact]
+    public void Parses_job_page_description()
+    {
+        var listing = new Listing("640810279007945236", "https://it.talent.com/view?id=640810279007945236", "card title", "s you", "Cernusco sul Naviglio", null);
+        var job = TalentSource.ParseView(Fixture("talent-view.html"), listing)!;
+
+        Assert.Equal("SVILUPPATORE/SVILUPPATRICE SOFTWARE", job.Title);
+        Assert.Contains("Synergie Italia", job.Description);
+        Assert.Contains("\n• ", job.Description);
+        Assert.Equal(JobLanguage.It, LanguageDetector.Detect(job.Description));
+        Assert.Equal(WorkplaceType.Hybrid, WorkplaceClassifier.Classify(job.Title, job.Location, job.Description));
+    }
+}

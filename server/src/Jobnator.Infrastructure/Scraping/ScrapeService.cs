@@ -1,5 +1,6 @@
 using Jobnator.Core.Domain;
 using Jobnator.Core.Pipeline;
+using Jobnator.Core.Rules;
 using Jobnator.Infrastructure.Persistence;
 using Jobnator.Infrastructure.Sources;
 using Microsoft.EntityFrameworkCore;
@@ -81,6 +82,18 @@ public sealed class ScrapeService(
         foreach (var listing in listings.Where(l => !known.Contains(l.ExternalId)))
         {
             RawJob? raw = listing.Details;
+
+            // The list already shows the title: don't spend a request on a job the title filter would drop
+            // (unless an Allow rule would let it through anyway).
+            if (raw is null && listing.Title.Length > 0 && !JobPipeline.TitleMatches(profile, listing.Title) &&
+                RuleEngine.Evaluate(new RuleSubject(listing.Title, listing.Company, listing.Location, ""), rules, profile.Id).Action != RuleAction.Allow)
+            {
+                Count(run, FilterReasons.Title);
+                db.SeenPostings.Add(new SeenPosting { Source = source.Source, ExternalId = listing.ExternalId, Reason = FilterReasons.Title, SeenAt = clock.GetUtcNow() });
+                await db.SaveChangesAsync(ct);
+                continue;
+            }
+
             if (raw is null)
             {
                 var (job, html) = await source.FetchAsync(listing, ct);

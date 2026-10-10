@@ -186,7 +186,7 @@
     "deleteConfirm": "Delete this search? Its filters are deleted too.",
     "empty": "No searches. Add one to start finding jobs.",
     "sources": "Job boards",
-    "sourcesHelp": "Gupy: Brazil · Jobrapido: Italy · Himalayas: remote worldwide"
+    "sourcesHelp": "Gupy: Brazil · Talent.com: Italy, Brazil and more · Himalayas: remote worldwide · Jobrapido: Italy (blocked on cloud servers)"
   },
   "activity": {
     "title": "Activity",
@@ -303,6 +303,7 @@
     "linkedIn": "LinkedIn",
     "gupy": "Gupy",
     "jobrapido": "Jobrapido",
-    "himalayas": "Himalayas"
+    "himalayas": "Himalayas",
+    "talent": "Talent.com"
   }
 }

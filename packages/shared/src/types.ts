@@ -9,7 +9,7 @@ export type RuleAction = 'drop' | 'hide' | 'allow'
 export type ScrapeRunStatus = 'running' | 'ok' | 'empty' | 'captcha' | 'authWall' | 'timeout' | 'error'
 export type NotificationMode = 'perJob' | 'digest'
 export type AppLanguage = 'en' | 'pt-BR' | 'it'
-export type JobSource = 'linkedIn' | 'gupy' | 'himalayas' | 'jobrapido'
+export type JobSource = 'linkedIn' | 'gupy' | 'himalayas' | 'jobrapido' | 'talent'
 export type JobSort = 'scraped' | 'posted' | 'applicants' | 'score'
 
 export const WORKPLACE_TYPES: WorkplaceType[] = ['remote', 'hybrid', 'onSite']
@@ -19,7 +19,7 @@ export const RULE_TARGETS: RuleTarget[] = ['company', 'title', 'description', 'l
 export const RULE_MATCH_TYPES: RuleMatchType[] = ['contains', 'wholeWord', 'exact', 'regex']
 export const RULE_ACTIONS: RuleAction[] = ['drop', 'hide', 'allow']
 export const APP_LANGUAGES: AppLanguage[] = ['en', 'pt-BR', 'it']
-export const JOB_SOURCES: JobSource[] = ['linkedIn', 'gupy', 'jobrapido', 'himalayas']
+export const JOB_SOURCES: JobSource[] = ['linkedIn', 'gupy', 'talent', 'himalayas', 'jobrapido']
 
 export interface Page<T> {
   items: T[]

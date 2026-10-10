@@ -49,6 +49,7 @@ Open `https://<app>.herokuapp.com/pair?key=<JOBNATOR_API_TOKEN>` on your compute
 |---|---|---|
 | LinkedIn | worldwide | public guest pages; backs off and retries on HTTP 429 |
 | Gupy | Brazil | public search page data |
+| Talent.com | Italy, Brazil, Portugal, Spain… | aggregator; the country site is chosen from the search location; works from Heroku |
 | Himalayas | remote, worldwide | public JSON API; country restrictions are matched against the search location |
 | Jobrapido | Italy | **blocks Heroku/AWS IP addresses** (HTTP 403). Works when the server runs on a residential IP (local docker-compose) |
 

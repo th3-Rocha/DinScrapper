@@ -77,6 +77,8 @@ public enum JobSource
     Himalayas = 2,
     /// <summary>it.jobrapido.com — Italian job aggregator.</summary>
     Jobrapido = 3,
+    /// <summary>talent.com — job aggregator with country sites (Italy, Brazil…).</summary>
+    Talent = 4,
 }
 
 public enum NotificationMode

@@ -19,20 +19,22 @@ public static class WorkplaceClassifier
     [
         "hybrid work", "hybrid model", "hybrid role", "hybrid position", "hybrid schedule", "hybrid setup", "(hybrid)",
         "modelo hibrido", "regime hibrido", "formato hibrido", "trabalho hibrido", "modalidade hibrida", "atuacao hibrida",
-        "modalita ibrida", "lavoro ibrido", "modello ibrido", "in modalita ibrida",
+        "modalita ibrida", "lavoro ibrido", "lavoro ibrida", "modello ibrido", "formula ibrida", "in modalita ibrida",
+        "modelo de trabalho hibrido", "trabalho em formato hibrido",
         "days in the office", "days per week in the office", "dias no escritorio", "dias presenciais", "giorni in ufficio",
     ];
     private static readonly string[] RemotePhrases =
     [
         "fully remote", "100% remote", "remote position", "remote role", "work from home", "remote-first", "remote first",
         "trabalho remoto", "100% remoto", "modelo remoto", "regime remoto", "vaga remota", "atuacao remota", "home office",
-        "full remote", "lavoro da remoto", "completamente da remoto", "smart working",
+        "full remote", "lavoro da remoto", "completamente da remoto", "smart working", "da remoto", "lavoro agile",
+        "modelo de trabalho remoto",
     ];
     private static readonly string[] OnSitePhrases =
     [
         "on-site role", "onsite role", "on-site position", "work on-site", "office-based", "100% on-site",
         "100% presencial", "trabalho presencial", "modelo presencial", "regime presencial", "atuacao presencial", "vaga presencial",
-        "lavoro in sede", "in presenza", "presso la sede",
+        "lavoro in sede", "in presenza", "presso la sede", "modelo de trabalho presencial",
     ];
 
     /// <param name="searchWorkplace">Workplace type guaranteed by the search filter, if any.</param>

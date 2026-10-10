@@ -18,6 +18,9 @@ public class ClassificationTests
     [InlineData("Dev .NET", "Milano", "Lavoro in sede a Milano", WorkplaceType.OnSite)]
     [InlineData("Dev .NET", "São Paulo", "Modelo híbrido, 2 dias remoto", WorkplaceType.Hybrid)]
     [InlineData("Dev .NET", "São Paulo", "Nada sobre isso", WorkplaceType.Unknown)]
+    [InlineData("Dev .NET", "Milano", "Possibilità di modalità di lavoro ibrida", WorkplaceType.Hybrid)]
+    [InlineData("Dev .NET", "Roma", "Si lavora completamente da remoto", WorkplaceType.Remote)]
+    [InlineData("Cloud Engineer", "Berlin", "Experience with hybrid cloud and remote teams", WorkplaceType.Unknown)]
     public void Classifies_workplace(string title, string location, string description, WorkplaceType expected) =>
         Assert.Equal(expected, WorkplaceClassifier.Classify(title, location, description));
 

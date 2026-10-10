@@ -1,6 +1,6 @@
 # Jobnator
 
-Personal job hunter: a server searches **LinkedIn, Gupy, Himalayas and Jobrapido** on a schedule,
+Personal job hunter: a server searches **LinkedIn, Gupy, Talent.com, Himalayas and Jobrapido** on a schedule,
 classifies each job (language, remote/hybrid/on-site, applicants, match with your skills),
 filters out what you don't want and pushes the rest to your phone.
 Interface in **English, Português (Brasil) and Italiano**.
