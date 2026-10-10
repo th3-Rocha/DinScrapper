@@ -79,12 +79,24 @@ BarWidget {
     function show() { root.open() }
     function hide() { root.close() }
     function toggle() { root.togglePanel() }
-    // Opens the panel on a tab: new | inbox | saved | applied | settings
+    // Opens the panel on a view (jobs | filters | searches | activity | settings)
+    // or on a jobs status list (new | seen | saved | applied | dismissed | hidden).
     function tab(name: string) {
-      if (!panelLoader.item) return
-      panelLoader.item.activeTab = name
-      if (name === "settings") panelLoader.item.fetchServerSettings()
+      var panel = panelLoader.item
+      if (!panel) return
+      if (["new", "seen", "saved", "applied", "dismissed", "hidden"].indexOf(name) !== -1) {
+        panel.statusTab = name
+        panel.activeTab = "jobs"
+      } else {
+        panel.activeTab = name
+      }
       root.open()
+    }
+    // Opens the panel on one job's details.
+    function job(id: int) {
+      if (!panelLoader.item) return
+      root.open()
+      panelLoader.item.openDetail(id)
     }
   }
 
