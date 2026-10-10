@@ -40,6 +40,16 @@ builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 builder.Services.AddProblemDetails();
+
+// Browser-like anonymous client for /diagnostics/probe.
+builder.Services.AddHttpClient(DiagnosticsEndpoints.ClientName, c =>
+    {
+        c.Timeout = TimeSpan.FromSeconds(20);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36");
+        c.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        c.DefaultRequestHeaders.AcceptLanguage.ParseAdd("it-IT,it;q=0.9,en;q=0.8");
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, AutomaticDecompression = System.Net.DecompressionMethods.All });
 builder.Services.AddOpenApi();
 
 // Heroku's router terminates TLS and forwards the original scheme/client IP.
@@ -73,6 +83,7 @@ api.MapSettingsEndpoints();
 api.MapDeviceEndpoints();
 api.MapStatsEndpoints();
 api.MapBackupEndpoints();
+api.MapDiagnosticsEndpoints();
 
 var options = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<JobnatorOptions>>().Value;
 if (options.MigrateOnStartup)
