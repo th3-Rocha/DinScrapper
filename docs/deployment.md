@@ -65,7 +65,7 @@ npm run dev --workspace @jobnator/desktop     # Electron
 
 ## Building the clients
 
-- **Android APK:** `cd apps/mobile && npx eas login && npm run build:apk` (EAS `preview` profile).
+- **Android APK:** `cd apps/mobile && npx eas-cli@latest login && npm run build:apk` (EAS `preview` profile).
   The app keeps the v1 identity (`com.dknoob.jobnator`, same EAS project and Firebase config),
   so it installs as an update and push keeps working.
 - **Desktop:** `npm run dist:linux --workspace @jobnator/desktop` (AppImage in `apps/desktop/dist/`).

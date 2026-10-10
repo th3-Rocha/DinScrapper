@@ -51,6 +51,7 @@ Panel {
   property var allJobsRaw: []
   property string activeTab: "new"      // new | saved | applied | inbox | settings
   property string languageFilter: ""    // "" = all, or en | pt | it
+  property string workplaceFilter: ""   // "" = all, or remote | hybrid | onSite
 
   readonly property int jobCount: { var c = 0; for (var i = 0; i < allJobsRaw.length; i++) if (allJobsRaw[i].status === "new") c++; return c }
   function countFor(tab) {
@@ -75,6 +76,7 @@ Panel {
       var j = allJobsRaw[i]
       if (!matchesTab(j, activeTab)) continue
       if (languageFilter !== "" && j.language !== languageFilter) continue
+      if (workplaceFilter !== "" && j.workplaceType !== workplaceFilter) continue
       displayedModel.append({
         jobId: j.id, title: j.title || "", company: j.company || "", location: j.location || "",
         url: j.url || "", status: j.status, workplace: j.workplaceType, language: j.language,
@@ -87,6 +89,16 @@ Panel {
   onAllJobsRawChanged: rebuildDisplayed()
   onActiveTabChanged: rebuildDisplayed()
   onLanguageFilterChanged: rebuildDisplayed()
+  onWorkplaceFilterChanged: rebuildDisplayed()
+
+  function countWorkplace(type) {
+    var c = 0
+    for (var i = 0; i < allJobsRaw.length; i++) {
+      var j = allJobsRaw[i]
+      if (matchesTab(j, activeTab) && (languageFilter === "" || j.language === languageFilter) && j.workplaceType === type) c++
+    }
+    return c
+  }
 
   function open() { root.controller.show(); root.refresh() }
   function close() { root.controller.hide() }
@@ -405,6 +417,20 @@ Panel {
             }
           }
 
+          // Remote / hybrid / on-site filter, with how many jobs each has in the current tab.
+          Row {
+            visible: root.activeTab !== "settings"
+            spacing: Style.space(6)
+            Repeater {
+              model: ["", "remote", "hybrid", "onSite"]
+              Button {
+                text: modelData === "" ? root.tr("all") : (root.tr(modelData) + " (" + root.countWorkplace(modelData) + ")")
+                selected: root.workplaceFilter === modelData
+                onClicked: root.workplaceFilter = modelData
+              }
+            }
+          }
+
           // ---- Settings
           Column {
             width: parent.width
@@ -447,6 +473,15 @@ Panel {
             footer: Text { width: jobsList.width; topPadding: Style.space(8); text: root.tr("hint"); color: root.dimForeground; font.pixelSize: Style.space(10); horizontalAlignment: Text.AlignHCenter }
 
             delegate: BorderSurface {
+              id: jobCard
+              // Captured here because inside the badges Repeater `model` means the Repeater's own model.
+              readonly property string jobWorkplace: model.workplace
+              readonly property string jobLanguage: model.language
+              readonly property string jobSource: model.source
+              readonly property bool jobEasyApply: model.easyApply
+              readonly property int jobApplicants: model.applicants
+              readonly property int jobScore: model.score
+
               width: jobsList.width
               height: cardContent.implicitHeight + Style.space(20)
               radius: Style.cornerRadius
@@ -501,12 +536,12 @@ Panel {
                   spacing: Style.space(6)
                   Repeater {
                     model: [
-                      root.tr(model.workplace),
-                      model.language === "pt" ? "🇧🇷" : model.language === "it" ? "🇮🇹" : model.language === "en" ? "🇬🇧" : "🌐",
-                      model.source,
-                      model.easyApply ? "⚡ Easy Apply" : "",
-                      model.applicants >= 0 ? (model.applicants > 200 ? "200+" : model.applicants) + " " + root.tr("applicants") : "",
-                      model.score > 0 ? model.score + "%" : ""
+                      root.tr(jobCard.jobWorkplace),
+                      jobCard.jobLanguage === "pt" ? "🇧🇷" : jobCard.jobLanguage === "it" ? "🇮🇹" : jobCard.jobLanguage === "en" ? "🇬🇧" : "🌐",
+                      jobCard.jobSource,
+                      jobCard.jobEasyApply ? "⚡ Easy Apply" : "",
+                      jobCard.jobApplicants >= 0 ? (jobCard.jobApplicants > 200 ? "200+" : jobCard.jobApplicants) + " " + root.tr("applicants") : "",
+                      jobCard.jobScore > 0 ? jobCard.jobScore + "%" : ""
                     ].filter(function(s) { return s !== "" && s !== "—" })
                     Rectangle {
                       width: chip.implicitWidth + Style.space(10)
