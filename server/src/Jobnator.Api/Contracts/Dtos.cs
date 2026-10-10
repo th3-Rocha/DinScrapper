@@ -51,12 +51,12 @@ public sealed record ScrapeRunDto(
 
 public sealed record TriggerScrapeRequest(int? ProfileId);
 
-public sealed record ScraperStatusDto(bool IsRunning, int? ProfileId, ScrapeRunDto? LastRun);
+public sealed record ScraperStatusDto(bool IsRunning, int? ProfileId, ScrapeRunDto? LastRun, bool IsPaused, DateTimeOffset? NextRunAt);
 
 public sealed record SnapshotDto(int Id, int? ScrapeRunId, string Url, string Reason, DateTimeOffset CapturedAt);
 
 public sealed record SettingsDto(
-    string Language, int RetentionDays, NotificationMode NotificationMode, List<JobLanguage> NotifyLanguages,
+    string Language, bool ScraperPaused, int RetentionDays, NotificationMode NotificationMode, List<JobLanguage> NotifyLanguages,
     List<WorkplaceType> NotifyWorkplaceTypes, List<JobSource> NotifySources, int NotifyMinMatchScore, int? NotifyMaxApplicants,
     bool NotifyEasyApplyOnly, string TimeZone, string? QuietHoursStart, string? QuietHoursEnd, List<string> HighlightKeywords,
     int HealthAlertThreshold);
@@ -127,7 +127,7 @@ public static class Mapping
         r.ParseErrors, r.FilteredByReason, r.ErrorMessage);
 
     public static SettingsDto ToDto(this AppSettings s) => new(
-        s.Language, s.RetentionDays, s.NotificationMode, s.NotifyLanguages, s.NotifyWorkplaceTypes, s.NotifySources,
+        s.Language, s.ScraperPaused, s.RetentionDays, s.NotificationMode, s.NotifyLanguages, s.NotifyWorkplaceTypes, s.NotifySources,
         s.NotifyMinMatchScore, s.NotifyMaxApplicants, s.NotifyEasyApplyOnly, s.TimeZone,
         s.QuietHoursStart?.ToString("HH:mm"), s.QuietHoursEnd?.ToString("HH:mm"), s.HighlightKeywords, s.HealthAlertThreshold);
 

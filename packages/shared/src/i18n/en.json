@@ -224,7 +224,9 @@
       "rule": "Filter: {{name}}",
       "ruleHidden": "Hidden by filter: {{name}}",
       "location": "Country restriction"
-    }
+    },
+    "paused": "Paused",
+    "nextRun": "Next search {{time}}"
   },
   "settings": {
     "title": "Settings",
@@ -279,7 +281,10 @@
     "notifyMaxApplicants": "Max applicants",
     "notifyEasyApplyOnly": "Only Easy Apply jobs",
     "notifyFilters": "Which jobs notify",
-    "notifyFiltersHelp": "Empty selections mean no restriction."
+    "notifyFiltersHelp": "Empty selections mean no restriction.",
+    "pause": "Pause searches",
+    "pauseHint": "Stops the scheduled searches and lets the database sleep (saves Neon hours). \"Search now\" still works.",
+    "searching": "Searching"
   },
   "time": {
     "justNow": "just now",
@@ -288,7 +293,9 @@
     "hours_one": "{{count}} h ago",
     "hours_other": "{{count}} h ago",
     "days_one": "{{count}} day ago",
-    "days_other": "{{count}} days ago"
+    "days_other": "{{count}} days ago",
+    "inMinutes": "in {{count}} min",
+    "inHours": "in {{count}} h"
   },
   "errors": {
     "network": "Can't reach the server.",

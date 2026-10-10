@@ -55,14 +55,8 @@ Open `https://<app>.herokuapp.com/pair?key=<JOBNATOR_API_TOKEN>` on your compute
 
 ## Local development
 
-```bash
-cp deploy/.env.example deploy/.env           # JOBNATOR_API_TOKEN, PUBLIC_URL
-docker compose -f deploy/docker-compose.yml up --build    # server on :5057, Postgres on :5433
-
-npm install                                   # JS workspaces (apps/*, packages/*)
-npm run start --workspace @jobnator/mobile    # Expo
-npm run dev --workspace @jobnator/desktop     # Electron
-```
+See the README: `docker compose up --build` at the repository root starts Postgres and the server
+on http://localhost:5057 with a default token, and each client has its own run command there.
 
 ## Building the clients
 

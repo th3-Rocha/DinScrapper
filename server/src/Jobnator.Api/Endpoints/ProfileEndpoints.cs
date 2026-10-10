@@ -1,6 +1,7 @@
 using Jobnator.Api.Contracts;
 using Jobnator.Core.Domain;
 using Jobnator.Infrastructure.Persistence;
+using Jobnator.Infrastructure.Scraping;
 using Microsoft.EntityFrameworkCore;
 
 namespace Jobnator.Api.Endpoints;
@@ -17,7 +18,7 @@ public static class ProfileEndpoints
         g.MapGet("/{id:int}", async (int id, JobnatorDbContext db, CancellationToken ct) =>
             await db.Profiles.FindAsync([id], ct) is { } p ? Results.Ok(p.ToDto()) : Results.NotFound());
 
-        g.MapPost("/", async (ProfileRequest req, JobnatorDbContext db, CancellationToken ct) =>
+        g.MapPost("/", async (ProfileRequest req, JobnatorDbContext db, ScrapeCoordinator coordinator, CancellationToken ct) =>
         {
             var errors = Validation.Profile(req);
             if (errors.Count > 0) return Results.ValidationProblem(errors);
@@ -26,10 +27,11 @@ public static class ProfileEndpoints
             profile.Apply(req);
             db.Profiles.Add(profile);
             await db.SaveChangesAsync(ct);
+            coordinator.Wake();
             return Results.Created($"/api/v1/profiles/{profile.Id}", profile.ToDto());
         });
 
-        g.MapPut("/{id:int}", async (int id, ProfileRequest req, JobnatorDbContext db, CancellationToken ct) =>
+        g.MapPut("/{id:int}", async (int id, ProfileRequest req, JobnatorDbContext db, ScrapeCoordinator coordinator, CancellationToken ct) =>
         {
             var profile = await db.Profiles.FindAsync([id], ct);
             if (profile is null) return Results.NotFound();
@@ -38,6 +40,7 @@ public static class ProfileEndpoints
 
             profile.Apply(req);
             await db.SaveChangesAsync(ct);
+            coordinator.Wake();
             return Results.Ok(profile.ToDto());
         });
 

@@ -224,7 +224,9 @@
       "rule": "Filtro: {{name}}",
       "ruleHidden": "Nascosta dal filtro: {{name}}",
       "location": "Restrizione di paese"
-    }
+    },
+    "paused": "In pausa",
+    "nextRun": "Prossima ricerca {{time}}"
   },
   "settings": {
     "title": "Impostazioni",
@@ -279,7 +281,10 @@
     "notifyMaxApplicants": "Massimo candidati",
     "notifyEasyApplyOnly": "Solo offerte con candidatura semplice",
     "notifyFilters": "Quali offerte notificare",
-    "notifyFiltersHelp": "Nessuna selezione = nessun limite."
+    "notifyFiltersHelp": "Nessuna selezione = nessun limite.",
+    "pause": "Metti in pausa le ricerche",
+    "pauseHint": "Ferma le ricerche automatiche e lascia dormire il database (risparmia ore di Neon). \"Cerca ora\" continua a funzionare.",
+    "searching": "Ricerca"
   },
   "time": {
     "justNow": "adesso",
@@ -288,7 +293,9 @@
     "hours_one": "{{count}} h fa",
     "hours_other": "{{count}} h fa",
     "days_one": "{{count}} giorno fa",
-    "days_other": "{{count}} giorni fa"
+    "days_other": "{{count}} giorni fa",
+    "inMinutes": "tra {{count}} min",
+    "inHours": "tra {{count}} h"
   },
   "errors": {
     "network": "Impossibile raggiungere il server.",

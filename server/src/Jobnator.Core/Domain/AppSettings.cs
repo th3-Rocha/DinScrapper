@@ -8,6 +8,12 @@ public class AppSettings
     public int Id { get; set; } = SingletonId;
     public string Language { get; set; } = SupportedLanguages.English;
 
+    /// <summary>
+    /// When true, scheduled searches stop and the server leaves the database alone, so a serverless
+    /// database (Neon) can suspend. "Search now" still works.
+    /// </summary>
+    public bool ScraperPaused { get; set; }
+
     /// <summary>Jobs older than this are deleted, except saved/applied ones.</summary>
     public int RetentionDays { get; set; } = 1;
 

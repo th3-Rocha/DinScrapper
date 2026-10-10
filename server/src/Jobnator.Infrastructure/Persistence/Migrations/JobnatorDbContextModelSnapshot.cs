@@ -91,6 +91,10 @@ namespace Jobnator.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("retention_days");
 
+                    b.Property<bool>("ScraperPaused")
+                        .HasColumnType("boolean")
+                        .HasColumnName("scraper_paused");
+
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasMaxLength(64)

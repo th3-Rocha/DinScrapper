@@ -1,4 +1,4 @@
-import { relativeTime, type ScrapeRun } from '@jobnator/shared'
+import { relativeTime, timeUntil, type ScrapeRun } from '@jobnator/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Play } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
@@ -51,11 +51,14 @@ export default function ActivityScreen() {
           <View style={{ gap: 4, flex: 1 }}>
             <Text style={{ color: c.muted, fontSize: 13 }}>{t('activity.scraper')}</Text>
             <Row>
-              {status.data?.isRunning ? <ActivityIndicator color={c.primary} size="small" /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.success }} />}
-              <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>{status.data?.isRunning ? t('activity.running') : t('activity.idle')}</Text>
+              {status.data?.isRunning ? <ActivityIndicator color={c.primary} size="small" /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: status.data?.isPaused ? c.warning : c.success }} />}
+              <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>
+                {status.data?.isRunning ? t('activity.running') : status.data?.isPaused ? t('activity.paused') : t('activity.idle')}
+              </Text>
             </Row>
             <Body muted small>
               {status.data?.lastRun ? t('activity.lastRun', { time: relativeTime(status.data.lastRun.startedAt, t) }) : t('activity.never')}
+              {status.data?.nextRunAt && !status.data.isRunning ? ` · ${t('activity.nextRun', { time: timeUntil(status.data.nextRunAt, t) })}` : ''}
             </Body>
           </View>
           <Button compact label={t('jobs.scrapeNow')} icon={<Play size={16} color={c.primaryText} />} loading={trigger.isPending}

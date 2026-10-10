@@ -137,10 +137,13 @@ export interface ScraperStatus {
   isRunning: boolean
   profileId: number | null
   lastRun: ScrapeRun | null
+  isPaused: boolean
+  nextRunAt: string | null
 }
 
 export interface Settings {
   language: AppLanguage
+  scraperPaused: boolean
   retentionDays: number
   notificationMode: NotificationMode
   notifyLanguages: JobLanguage[]

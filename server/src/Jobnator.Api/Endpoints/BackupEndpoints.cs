@@ -1,6 +1,7 @@
 using Jobnator.Api.Contracts;
 using Jobnator.Core.Domain;
 using Jobnator.Infrastructure.Persistence;
+using Jobnator.Infrastructure.Scraping;
 using Microsoft.EntityFrameworkCore;
 
 namespace Jobnator.Api.Endpoints;
@@ -23,7 +24,7 @@ public static class BackupEndpoints
         }).WithTags("Backup");
 
         // Merges: settings are replaced, profiles matched by name are updated, missing rules are added.
-        api.MapPost("/import", async (BackupDto backup, JobnatorDbContext db, CancellationToken ct) =>
+        api.MapPost("/import", async (BackupDto backup, JobnatorDbContext db, ScrapeCoordinator coordinator, CancellationToken ct) =>
         {
             if (backup.Version != 1) return Results.ValidationProblem(new Dictionary<string, string[]> { ["version"] = ["Unsupported backup version."] });
             var errors = Validation.Settings(backup.Settings);
@@ -60,6 +61,8 @@ public static class BackupEndpoints
             }
             await db.SaveChangesAsync(ct);
 
+            coordinator.Paused = backup.Settings.ScraperPaused;
+            coordinator.Wake();
             return Results.Ok(new { profiles = backup.Profiles.Count, rulesAdded = added });
         }).WithTags("Backup");
     }

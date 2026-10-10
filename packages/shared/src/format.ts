@@ -29,3 +29,10 @@ export function shouldNotify(job: import('./types').JobSummary, s: import('./typ
     (!s.notifyEasyApplyOnly || job.isEasyApply)
   )
 }
+
+/** "in 12 min" / "in 3 h" for a future time. */
+export function timeUntil(iso: string | null | undefined, t: (key: string, opts?: Record<string, unknown>) => string, now = Date.now()): string {
+  if (!iso) return ''
+  const minutes = Math.max(1, Math.round((new Date(iso).getTime() - now) / 60000))
+  return minutes < 60 ? t('time.inMinutes', { count: minutes }) : t('time.inHours', { count: Math.round(minutes / 60) })
+}

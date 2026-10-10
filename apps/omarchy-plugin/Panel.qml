@@ -25,9 +25,9 @@ Panel {
     return l.indexOf("pt") === 0 ? "pt" : (l.indexOf("it") === 0 ? "it" : "en")
   }
   readonly property var strings: ({
-    en: { notConnected: "not connected", newJobs: "new jobs", connectHint: "Paste the pairing link, or the server URL and API token.", serverUrl: "Server URL", token: "API token", connect: "Connect", testing: "Connecting…", cancel: "Cancel", connectError: "Could not connect: check the URL and token.", scrape: "Search now", scraping: "Searching…", refresh: "Refresh", clear: "Clear", server: "Server", tabNew: "New", tabSaved: "Saved", tabApplied: "Applied", tabAll: "Inbox", tabSettings: "Settings", all: "All", empty: "No jobs here.", autoOpen: "Auto-open new jobs in the browser", autoOpenHint: "Uses the same filters as your phone notifications.", searches: "Searches", runNow: "Run", hint: "Click: open · Right click: applied · Middle click: dismiss", remote: "Remote", hybrid: "Hybrid", onSite: "On-site", unknown: "—", applicants: "applicants" },
-    pt: { notConnected: "desconectado", newJobs: "vagas novas", connectHint: "Cole o link de pareamento, ou a URL do servidor e o token da API.", serverUrl: "URL do servidor", token: "Token da API", connect: "Conectar", testing: "Conectando…", cancel: "Cancelar", connectError: "Não foi possível conectar: confira a URL e o token.", scrape: "Buscar agora", scraping: "Buscando…", refresh: "Atualizar", clear: "Limpar", server: "Servidor", tabNew: "Novas", tabSaved: "Salvas", tabApplied: "Candidatadas", tabAll: "Caixa", tabSettings: "Ajustes", all: "Todos", empty: "Nenhuma vaga aqui.", autoOpen: "Abrir vagas novas no navegador automaticamente", autoOpenHint: "Usa os mesmos filtros das notificações do celular.", searches: "Buscas", runNow: "Rodar", hint: "Clique: abrir · Botão direito: candidatei · Botão do meio: descartar", remote: "Remoto", hybrid: "Híbrido", onSite: "Presencial", unknown: "—", applicants: "candidatos" },
-    it: { notConnected: "non connesso", newJobs: "nuove offerte", connectHint: "Incolla il link di associazione, oppure l'URL del server e il token API.", serverUrl: "URL del server", token: "Token API", connect: "Connetti", testing: "Connessione…", cancel: "Annulla", connectError: "Connessione non riuscita: controlla URL e token.", scrape: "Cerca ora", scraping: "Ricerca…", refresh: "Aggiorna", clear: "Svuota", server: "Server", tabNew: "Nuove", tabSaved: "Salvate", tabApplied: "Candidature", tabAll: "In arrivo", tabSettings: "Impostazioni", all: "Tutte", empty: "Nessuna offerta qui.", autoOpen: "Apri automaticamente le nuove offerte nel browser", autoOpenHint: "Usa gli stessi filtri delle notifiche del telefono.", searches: "Ricerche", runNow: "Avvia", hint: "Clic: apri · Destro: candidato · Centrale: scarta", remote: "Da remoto", hybrid: "Ibrido", onSite: "In sede", unknown: "—", applicants: "candidati" }
+    en: { pause: "Pause searches", pauseHint: "Stops scheduled searches and lets the database sleep. \"Search now\" still works.", paused: "paused", jobLanguages: "Job languages per search (none selected = all)", on: "ON", off: "OFF", notConnected: "not connected", newJobs: "new jobs", connectHint: "Paste the pairing link, or the server URL and API token.", serverUrl: "Server URL", token: "API token", connect: "Connect", testing: "Connecting…", cancel: "Cancel", connectError: "Could not connect: check the URL and token.", scrape: "Search now", scraping: "Searching…", refresh: "Refresh", clear: "Clear", server: "Server", tabNew: "New", tabSaved: "Saved", tabApplied: "Applied", tabAll: "Inbox", tabSettings: "Settings", all: "All", empty: "No jobs here.", autoOpen: "Auto-open new jobs in the browser", autoOpenHint: "Uses the same filters as your phone notifications.", searches: "Searches", runNow: "Run", hint: "Click: open · Right click: applied · Middle click: dismiss", remote: "Remote", hybrid: "Hybrid", onSite: "On-site", unknown: "—", applicants: "applicants" },
+    pt: { pause: "Pausar buscas", pauseHint: "Para as buscas automáticas e deixa o banco dormir. \"Buscar agora\" continua funcionando.", paused: "pausado", jobLanguages: "Idiomas das vagas em cada busca (nenhum marcado = todos)", on: "ON", off: "OFF", notConnected: "desconectado", newJobs: "vagas novas", connectHint: "Cole o link de pareamento, ou a URL do servidor e o token da API.", serverUrl: "URL do servidor", token: "Token da API", connect: "Conectar", testing: "Conectando…", cancel: "Cancelar", connectError: "Não foi possível conectar: confira a URL e o token.", scrape: "Buscar agora", scraping: "Buscando…", refresh: "Atualizar", clear: "Limpar", server: "Servidor", tabNew: "Novas", tabSaved: "Salvas", tabApplied: "Candidatadas", tabAll: "Caixa", tabSettings: "Ajustes", all: "Todos", empty: "Nenhuma vaga aqui.", autoOpen: "Abrir vagas novas no navegador automaticamente", autoOpenHint: "Usa os mesmos filtros das notificações do celular.", searches: "Buscas", runNow: "Rodar", hint: "Clique: abrir · Botão direito: candidatei · Botão do meio: descartar", remote: "Remoto", hybrid: "Híbrido", onSite: "Presencial", unknown: "—", applicants: "candidatos" },
+    it: { pause: "Metti in pausa le ricerche", pauseHint: "Ferma le ricerche automatiche e lascia dormire il database. \"Cerca ora\" continua a funzionare.", paused: "in pausa", jobLanguages: "Lingue delle offerte per ricerca (nessuna = tutte)", on: "ON", off: "OFF", notConnected: "non connesso", newJobs: "nuove offerte", connectHint: "Incolla il link di associazione, oppure l'URL del server e il token API.", serverUrl: "URL del server", token: "Token API", connect: "Connetti", testing: "Connessione…", cancel: "Annulla", connectError: "Connessione non riuscita: controlla URL e token.", scrape: "Cerca ora", scraping: "Ricerca…", refresh: "Aggiorna", clear: "Svuota", server: "Server", tabNew: "Nuove", tabSaved: "Salvate", tabApplied: "Candidature", tabAll: "In arrivo", tabSettings: "Impostazioni", all: "Tutte", empty: "Nessuna offerta qui.", autoOpen: "Apri automaticamente le nuove offerte nel browser", autoOpenHint: "Usa gli stessi filtri delle notifiche del telefono.", searches: "Ricerche", runNow: "Avvia", hint: "Clic: apri · Destro: candidato · Centrale: scarta", remote: "Da remoto", hybrid: "Ibrido", onSite: "In sede", unknown: "—", applicants: "candidati" }
   })
   function tr(key) { return (strings[lang] && strings[lang][key]) || strings.en[key] || key }
 
@@ -113,6 +113,8 @@ Panel {
     var parsed = {}
     try { parsed = JSON.parse(text || "{}") } catch (e) { parsed = {} }
     root.autoOpen = parsed.autoOpen === true || parsed.pluginAutoOpenChrome === true
+    if (typeof parsed.languageFilter === "string") root.languageFilter = parsed.languageFilter
+    if (typeof parsed.workplaceFilter === "string") root.workplaceFilter = parsed.workplaceFilter
     root.apiUrl = typeof parsed.apiUrl === "string" ? parsed.apiUrl.trim().replace(/\/$/, "") : ""
     root.apiToken = typeof parsed.apiToken === "string" ? parsed.apiToken.trim() : ""
     root.urlDraft = root.apiUrl
@@ -122,7 +124,10 @@ Panel {
   }
 
   function persistSettings() {
-    settingsFile.setText(JSON.stringify({ apiUrl: root.apiUrl, apiToken: root.apiToken, autoOpen: root.autoOpen }, null, 2) + "\n")
+    settingsFile.setText(JSON.stringify({
+      apiUrl: root.apiUrl, apiToken: root.apiToken, autoOpen: root.autoOpen,
+      languageFilter: root.languageFilter, workplaceFilter: root.workplaceFilter
+    }, null, 2) + "\n")
   }
 
   // ---- HTTP via curl (argument arrays: no shell, nothing is interpolated)
@@ -242,6 +247,33 @@ Panel {
     run("PATCH", "/api/v1/jobs/" + jobId, { status: status }, function() { refresh() })
   }
 
+  readonly property bool scraperPaused: serverSettings ? serverSettings.scraperPaused === true : false
+
+  function setPaused(paused) {
+    if (!root.serverSettings) return
+    var body = JSON.parse(JSON.stringify(root.serverSettings))
+    body.scraperPaused = paused
+    run("PUT", "/api/v1/settings", body, function(code, text) {
+      if (code === 0) try { root.serverSettings = JSON.parse(text) } catch (e) {}
+    })
+  }
+
+  // Saves a search profile with some fields changed (the API expects the whole profile).
+  function updateProfile(profile, changes) {
+    var body = JSON.parse(JSON.stringify(profile))
+    delete body.id
+    delete body.createdAt
+    for (var k in changes) body[k] = changes[k]
+    run("PUT", "/api/v1/profiles/" + profile.id, body, function() { fetchServerSettings() })
+  }
+
+  function toggleProfileLanguage(profile, lang) {
+    var langs = (profile.acceptedLanguages || []).slice()
+    var i = langs.indexOf(lang)
+    if (i === -1) langs.push(lang); else langs.splice(i, 1)
+    updateProfile(profile, { acceptedLanguages: langs })
+  }
+
   function triggerScrape(profileId) {
     if (!root.hasUrl || root.isScraping) return
     root.isScraping = true
@@ -321,7 +353,7 @@ Panel {
           iconComponent: jobnatorIcon
           title: "Jobnator"
           meta: root.hasUrl
-            ? (root.jobCount + " " + root.tr("newJobs") + " · " + root.apiUrl.replace(/^https?:\/\//, "").substring(0, 34))
+            ? (root.jobCount + " " + root.tr("newJobs") + (root.scraperPaused ? " · ⏸ " + root.tr("paused") : "") + " · " + root.apiUrl.replace(/^https?:\/\//, "").substring(0, 28))
             : root.tr("notConnected")
           foreground: root.contentForeground
           fontFamily: root.contentFontFamily
@@ -412,7 +444,7 @@ Panel {
               Button {
                 text: modelData === "" ? root.tr("all") : (modelData === "pt" ? "🇧🇷 PT" : modelData === "en" ? "🇬🇧 EN" : "🇮🇹 IT")
                 selected: root.languageFilter === modelData
-                onClicked: root.languageFilter = modelData
+                onClicked: { root.languageFilter = modelData; root.persistSettings() }
               }
             }
           }
@@ -426,7 +458,7 @@ Panel {
               Button {
                 text: modelData === "" ? root.tr("all") : (root.tr(modelData) + " (" + root.countWorkplace(modelData) + ")")
                 selected: root.workplaceFilter === modelData
-                onClicked: root.workplaceFilter = modelData
+                onClicked: { root.workplaceFilter = modelData; root.persistSettings() }
               }
             }
           }
@@ -444,17 +476,53 @@ Panel {
             }
             Text { width: parent.width; text: root.tr("autoOpenHint"); wrapMode: Text.WordWrap; color: root.dimForeground; font.pixelSize: Style.font.bodySmall }
 
+            PanelSeparator { foreground: root.contentForeground }
+
+            Row {
+              spacing: Style.space(8)
+              Button { text: root.scraperPaused ? root.tr("on") : root.tr("off"); bordered: true; accent: root.scraperPaused ? Color.accent : "transparent"; onClicked: root.setPaused(!root.scraperPaused) }
+              Text { anchors.verticalCenter: parent.verticalCenter; text: "⏸ " + root.tr("pause"); color: root.contentForeground; font.pixelSize: Style.font.bodySmall }
+            }
+            Text { width: parent.width; text: root.tr("pauseHint"); wrapMode: Text.WordWrap; color: root.dimForeground; font.pixelSize: Style.font.bodySmall }
+
+            PanelSeparator { foreground: root.contentForeground }
+
             Text { text: root.tr("searches"); font.bold: true; color: root.contentForeground; font.pixelSize: Style.font.title }
+            Text { width: parent.width; text: root.tr("jobLanguages"); wrapMode: Text.WordWrap; color: root.dimForeground; font.pixelSize: Style.font.bodySmall }
             Repeater {
               model: root.profiles
-              Row {
-                spacing: Style.space(8)
-                Button { text: "▶ " + root.tr("runNow"); onClicked: root.triggerScrape(modelData.id) }
+              Column {
+                id: profileRow
+                readonly property var profile: modelData
+                width: parent.width
+                spacing: Style.space(4)
+
                 Text {
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: modelData.name + "  ·  " + modelData.sources.join(", ") + (modelData.enabled ? "" : "  (off)")
-                  color: modelData.enabled ? root.contentForeground : root.dimForeground
+                  width: parent.width
+                  text: profileRow.profile.name + "  ·  " + profileRow.profile.sources.join(", ")
+                  color: profileRow.profile.enabled ? root.contentForeground : root.dimForeground
                   font.pixelSize: Style.font.bodySmall
+                  font.bold: true
+                  elide: Text.ElideRight
+                }
+                Row {
+                  spacing: Style.space(6)
+                  Button { text: "▶ " + root.tr("runNow"); onClicked: root.triggerScrape(profileRow.profile.id) }
+                  Button {
+                    text: profileRow.profile.enabled ? root.tr("on") : root.tr("off")
+                    bordered: true
+                    accent: profileRow.profile.enabled ? Color.accent : "transparent"
+                    onClicked: root.updateProfile(profileRow.profile, { enabled: !profileRow.profile.enabled })
+                  }
+                  Item { width: Style.space(6); height: 1 }
+                  Repeater {
+                    model: ["pt", "en", "it"]
+                    Button {
+                      text: modelData === "pt" ? "🇧🇷 PT" : modelData === "en" ? "🇬🇧 EN" : "🇮🇹 IT"
+                      selected: (profileRow.profile.acceptedLanguages || []).indexOf(modelData) !== -1
+                      onClicked: root.toggleProfileLanguage(profileRow.profile, modelData)
+                    }
+                  }
                 }
               }
             }

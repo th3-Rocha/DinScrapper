@@ -37,6 +37,16 @@ export default function SettingsPage({ prefs, onChanged }: { prefs: Prefs; onCha
     } catch (e) { toast(errorText(e, t)) }
   }
 
+  // Applies immediately, independent of the Save button below.
+  async function togglePause(paused: boolean) {
+    try {
+      const saved = await api.settings.update({ ...(settings.data ?? form!), scraperPaused: paused })
+      qc.setQueryData(['settings'], saved)
+      setForm((f) => f && { ...f, scraperPaused: saved.scraperPaused })
+      qc.invalidateQueries({ queryKey: ['scraper', 'status'] })
+    } catch (e) { toast(errorText(e, t)) }
+  }
+
   async function exportBackup() {
     const json = JSON.stringify(await api.exportBackup(), null, 2)
     await navigator.clipboard.writeText(json)
@@ -63,6 +73,14 @@ export default function SettingsPage({ prefs, onChanged }: { prefs: Prefs; onCha
         <ChipGroup options={APP_LANGUAGES} value={[pickLanguage(i18n.language)]} multiple={false}
           onChange={([l]) => { i18n.changeLanguage(l); setPref({ language: l }) }} label={(l) => t(`appLanguage.${l}`)} />
       </Section>
+
+      {form && (
+        <Section title={t('settings.searching')}>
+          <div className="card">
+            <Toggle label={t('settings.pause')} hint={t('settings.pauseHint')} checked={form.scraperPaused} onChange={togglePause} />
+          </div>
+        </Section>
+      )}
 
       <Section title="Desktop">
         <div className="card">

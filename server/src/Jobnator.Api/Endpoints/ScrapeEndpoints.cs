@@ -29,7 +29,8 @@ public static class ScrapeEndpoints
         g.MapGet("/current", async (ScrapeCoordinator coordinator, JobnatorDbContext db, CancellationToken ct) =>
         {
             var last = await db.ScrapeRuns.AsNoTracking().Include(r => r.Profile).OrderByDescending(r => r.StartedAt).FirstOrDefaultAsync(ct);
-            return Results.Ok(new ScraperStatusDto(coordinator.IsRunning, coordinator.RunningProfileId, last?.ToDto()));
+            return Results.Ok(new ScraperStatusDto(coordinator.IsRunning, coordinator.RunningProfileId, last?.ToDto(),
+                coordinator.Paused, coordinator.Paused ? null : coordinator.NextRunAt));
         });
 
         api.MapGet("/snapshots", async (JobnatorDbContext db, CancellationToken ct) =>

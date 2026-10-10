@@ -1,6 +1,7 @@
 using Jobnator.Api.Contracts;
 using Jobnator.Core.Domain;
 using Jobnator.Infrastructure.Persistence;
+using Jobnator.Infrastructure.Scraping;
 using Microsoft.EntityFrameworkCore;
 
 namespace Jobnator.Api.Endpoints;
@@ -14,7 +15,7 @@ public static class SettingsEndpoints
         g.MapGet("/", async (JobnatorDbContext db, CancellationToken ct) =>
             Results.Ok((await db.Settings.AsNoTracking().SingleAsync(ct)).ToDto()));
 
-        g.MapPut("/", async (SettingsDto req, JobnatorDbContext db, CancellationToken ct) =>
+        g.MapPut("/", async (SettingsDto req, JobnatorDbContext db, ScrapeCoordinator coordinator, CancellationToken ct) =>
         {
             var errors = Validation.Settings(req);
             if (errors.Count > 0) return Results.ValidationProblem(errors);
@@ -22,6 +23,10 @@ public static class SettingsEndpoints
             var s = await db.Settings.SingleAsync(ct);
             Apply(s, req);
             await db.SaveChangesAsync(ct);
+
+            // The worker keeps the flag in memory; wake it so pausing/resuming takes effect right away.
+            coordinator.Paused = s.ScraperPaused;
+            coordinator.Wake();
             return Results.Ok(s.ToDto());
         });
     }
@@ -29,6 +34,7 @@ public static class SettingsEndpoints
     public static void Apply(AppSettings s, SettingsDto req)
     {
         s.Language = SupportedLanguages.All.First(l => l.Equals(req.Language, StringComparison.OrdinalIgnoreCase));
+        s.ScraperPaused = req.ScraperPaused;
         s.RetentionDays = req.RetentionDays;
         s.NotificationMode = req.NotificationMode;
         s.NotifyLanguages = (req.NotifyLanguages ?? []).Distinct().ToList();

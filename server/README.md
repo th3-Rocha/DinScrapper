@@ -13,13 +13,12 @@ tests/                       xUnit; Api.Tests uses Testcontainers (Docker) for P
 ## Run locally
 
 ```bash
-# Option A: everything in Docker
-cp deploy/.env.example deploy/.env        # set JOBNATOR_API_TOKEN and PUBLIC_URL
-docker compose -f deploy/docker-compose.yml up --build    # → http://localhost:5057
+# Everything in Docker (from the repository root)
+docker compose up --build                              # → http://localhost:5057
 
-# Option B: only Postgres in Docker, server with dotnet
-docker compose -f deploy/docker-compose.yml up -d db
-cd server && dotnet run --project src/Jobnator.Api         # → http://localhost:5056
+# Or only Postgres in Docker and the server with dotnet
+docker compose up -d db
+cd server && dotnet run --project src/Jobnator.Api     # → http://localhost:5056
 ```
 
 In Development a temporary token is generated if `JOBNATOR_API_TOKEN` is unset, and the

@@ -19,7 +19,10 @@ public sealed class ScraperWorker(
     TimeProvider clock,
     ILogger<ScraperWorker> logger) : BackgroundService
 {
-    private static readonly TimeSpan Tick = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan MinSleep = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan MaxSleep = TimeSpan.FromHours(6);
+    private static readonly TimeSpan QuietHoursRecheck = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan ErrorRetry = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan CleanupEvery = TimeSpan.FromHours(1);
     private static readonly TimeSpan HealthAlertCooldown = TimeSpan.FromHours(6);
 
@@ -29,26 +32,40 @@ public sealed class ScraperWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await MarkInterruptedRunsAsync(stoppingToken);
+        await StartupAsync(stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            var manual = new List<int?>();
+            while (coordinator.Triggers.TryRead(out var t)) manual.Add(t);
+            while (coordinator.WakeSignals.TryRead(out _)) { }
+
+            // Paused and nothing requested: don't touch the database at all (lets Neon suspend).
+            TimeSpan? sleep = null;
             try
             {
-                var manual = new List<int?>();
-                while (coordinator.Triggers.TryRead(out var t)) manual.Add(t);
-
-                await RunDueProfilesAsync(manual, stoppingToken);
-
-                if (clock.GetUtcNow() - _lastCleanup > CleanupEvery)
+                if (!coordinator.Paused || manual.Count > 0)
                 {
-                    await CleanupAsync(stoppingToken);
-                    _lastCleanup = clock.GetUtcNow();
-                }
+                    var untilNextDue = await RunDueProfilesAsync(manual, stoppingToken);
 
-                // Quiet hours may have ended since the last run: flush pending notifications.
-                await using (var scope = scopes.CreateAsyncScope())
-                    await scope.ServiceProvider.GetRequiredService<NotificationService>().NotifyPendingAsync(stoppingToken);
+                    if (clock.GetUtcNow() - _lastCleanup > CleanupEvery)
+                    {
+                        await CleanupAsync(stoppingToken);
+                        _lastCleanup = clock.GetUtcNow();
+                    }
+
+                    bool heldByQuietHours;
+                    await using (var scope = scopes.CreateAsyncScope())
+                        heldByQuietHours = await scope.ServiceProvider.GetRequiredService<NotificationService>().NotifyPendingAsync(stoppingToken);
+
+                    if (!coordinator.Paused)
+                    {
+                        // Sleep until the next search is due instead of polling the database every minute.
+                        sleep = untilNextDue ?? MaxSleep;
+                        if (heldByQuietHours && sleep > QuietHoursRecheck) sleep = QuietHoursRecheck;
+                        sleep = TimeSpan.FromTicks(Math.Clamp(sleep.Value.Ticks, MinSleep.Ticks, MaxSleep.Ticks));
+                    }
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -57,18 +74,30 @@ public sealed class ScraperWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Scraper loop error");
+                sleep = ErrorRetry;
             }
 
-            // Wake up on the next tick or as soon as a manual trigger arrives.
+            coordinator.NextRunAt = sleep is { } s ? clock.GetUtcNow() + s : null;
+            if (sleep is null) logger.LogInformation("Scraper paused: waiting for resume or a manual search");
+
+            // Wake up when the next search is due, on a manual trigger, or when profiles/settings change.
             using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-            wait.CancelAfter(Tick);
-            try { await coordinator.Triggers.WaitToReadAsync(wait.Token); }
-            catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested) { }
-            catch (OperationCanceledException) { break; }
+            try
+            {
+                await Task.WhenAny(
+                    coordinator.Triggers.WaitToReadAsync(wait.Token).AsTask(),
+                    coordinator.WakeSignals.WaitToReadAsync(wait.Token).AsTask(),
+                    Task.Delay(sleep ?? Timeout.InfiniteTimeSpan, wait.Token));
+            }
+            finally
+            {
+                await wait.CancelAsync();
+            }
         }
     }
 
-    private async Task RunDueProfilesAsync(List<int?> manual, CancellationToken ct)
+    /// <returns>Time until the next scheduled run of any enabled profile; null when there is none.</returns>
+    private async Task<TimeSpan?> RunDueProfilesAsync(List<int?> manual, CancellationToken ct)
     {
         List<SearchProfile> profiles;
         Dictionary<int, DateTimeOffset> lastStarts;
@@ -76,7 +105,6 @@ public sealed class ScraperWorker(
         {
             var db = scope.ServiceProvider.GetRequiredService<JobnatorDbContext>();
             profiles = await db.Profiles.AsNoTracking().OrderBy(p => p.Id).ToListAsync(ct);
-            // A profile is due when its oldest-run board is due, so all its boards stay in step.
             lastStarts = await db.ScrapeRuns
                 .Where(r => r.ProfileId != null)
                 .GroupBy(r => r.ProfileId!.Value)
@@ -85,18 +113,27 @@ public sealed class ScraperWorker(
         }
 
         var runAll = manual.Contains(null);
-        var now = clock.GetUtcNow();
+        TimeSpan? next = null;
         foreach (var profile in profiles)
         {
-            var requested = runAll && profile.Enabled || manual.Contains(profile.Id);
+            var now = clock.GetUtcNow();
             var interval = TimeSpan.FromMinutes(Math.Max(5, profile.IntervalMinutes));
-            var jitter = _jitter.GetValueOrDefault(profile.Id);
-            var due = profile.Enabled && (!lastStarts.TryGetValue(profile.Id, out var last) || now - last >= interval + jitter);
-            if (!requested && !due) continue;
+            var dueIn = lastStarts.TryGetValue(profile.Id, out var last)
+                ? last + interval + _jitter.GetValueOrDefault(profile.Id) - now
+                : TimeSpan.Zero;
 
-            await RunProfileAsync(profile, ct);
-            _jitter[profile.Id] = TimeSpan.FromSeconds(Random.Shared.Next(0, (int)(interval.TotalSeconds * 0.2) + 1));
+            var requested = runAll && profile.Enabled || manual.Contains(profile.Id);
+            var due = profile.Enabled && !coordinator.Paused && dueIn <= TimeSpan.Zero;
+            if (requested || due)
+            {
+                await RunProfileAsync(profile, ct);
+                _jitter[profile.Id] = TimeSpan.FromSeconds(Random.Shared.Next(0, (int)(interval.TotalSeconds * 0.2) + 1));
+                dueIn = interval + _jitter[profile.Id];
+            }
+
+            if (profile.Enabled && (next is null || dueIn < next)) next = dueIn;
         }
+        return next;
     }
 
     private async Task RunProfileAsync(SearchProfile profile, CancellationToken ct)
@@ -150,12 +187,14 @@ public sealed class ScraperWorker(
         return run.ParseErrors == 0 || run.ParseErrors * 2 < fetched;
     }
 
-    private async Task MarkInterruptedRunsAsync(CancellationToken ct)
+    /// <summary>Loads the pause flag and closes runs that a restart left as "running".</summary>
+    private async Task StartupAsync(CancellationToken ct)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<JobnatorDbContext>();
+            coordinator.Paused = await db.Settings.AsNoTracking().Select(s => s.ScraperPaused).SingleAsync(ct);
             var now = clock.GetUtcNow();
             var count = await db.ScrapeRuns.Where(r => r.Status == ScrapeRunStatus.Running)
                 .ExecuteUpdateAsync(s => s
@@ -166,7 +205,7 @@ public sealed class ScraperWorker(
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            logger.LogError(ex, "Could not mark interrupted runs");
+            logger.LogError(ex, "Scraper startup check failed");
         }
     }
 

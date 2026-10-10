@@ -12,12 +12,14 @@ public sealed partial class NotificationService(JobnatorDbContext db, IPushClien
     private static readonly TimeSpan MaxPendingAge = TimeSpan.FromHours(24);
 
     /// <summary>Pushes every job that hasn't been handled yet, honoring language filter, quiet hours and mode.</summary>
-    public async Task NotifyPendingAsync(CancellationToken ct)
+    /// <returns>True when jobs are waiting for quiet hours to end.</returns>
+    public async Task<bool> NotifyPendingAsync(CancellationToken ct)
     {
+        var held = false;
         var settings = await db.Settings.SingleAsync(ct);
         var now = clock.GetUtcNow();
         var pending = await db.Jobs.Where(j => j.NotifiedAt == null).OrderBy(j => j.ScrapedAt).ToListAsync(ct);
-        if (pending.Count == 0) return;
+        if (pending.Count == 0) return false;
 
         var eligible = new List<Job>();
         foreach (var job in pending)
@@ -27,7 +29,11 @@ public sealed partial class NotificationService(JobnatorDbContext db, IPushClien
             else eligible.Add(job);
         }
 
-        if (eligible.Count > 0 && !IsQuietTime(settings, now))
+        if (eligible.Count > 0 && IsQuietTime(settings, now))
+        {
+            held = true;
+        }
+        else if (eligible.Count > 0)
         {
             var devices = await db.Devices.Where(d => d.NotificationsEnabled).ToListAsync(ct);
             var messages = devices.SelectMany(d => BuildJobMessages(d, eligible, settings.NotificationMode)).ToList();
@@ -37,6 +43,7 @@ public sealed partial class NotificationService(JobnatorDbContext db, IPushClien
         }
 
         await db.SaveChangesAsync(ct);
+        return held;
     }
 
     /// <summary>The user's notification filters: which kinds of jobs deserve a push.</summary>

@@ -1,4 +1,4 @@
-import { relativeTime, type ScrapeRun } from '@jobnator/shared'
+import { relativeTime, timeUntil, type ScrapeRun } from '@jobnator/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -31,8 +31,11 @@ export default function ActivityPage() {
       <div className="card row between">
         <div className="col" style={{ gap: 2 }}>
           <span className="muted small">{t('activity.scraper')}</span>
-          <b style={{ fontSize: 17 }}><span className="dot" style={{ background: status.data?.isRunning ? 'var(--primary)' : 'var(--success)' }} /> {status.data?.isRunning ? t('activity.running') : t('activity.idle')}</b>
-          <span className="muted small">{status.data?.lastRun ? t('activity.lastRun', { time: relativeTime(status.data.lastRun.startedAt, t) }) : t('activity.never')}</span>
+          <b style={{ fontSize: 17 }}><span className="dot" style={{ background: status.data?.isRunning ? 'var(--primary)' : status.data?.isPaused ? 'var(--warning)' : 'var(--success)' }} /> {status.data?.isRunning ? t('activity.running') : status.data?.isPaused ? t('activity.paused') : t('activity.idle')}</b>
+          <span className="muted small">
+            {status.data?.lastRun ? t('activity.lastRun', { time: relativeTime(status.data.lastRun.startedAt, t) }) : t('activity.never')}
+            {status.data?.nextRunAt && !status.data.isRunning ? ` · ${t('activity.nextRun', { time: timeUntil(status.data.nextRunAt, t) })}` : ''}
+          </span>
         </div>
         <button className="btn" onClick={() => api.scraper.trigger().then(() => toast(t('jobs.scrapeQueued')), (e) => toast(errorText(e, t)))}><Play size={15} />{t('jobs.scrapeNow')}</button>
       </div>

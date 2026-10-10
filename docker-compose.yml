@@ -1,0 +1,49 @@
+# Jobnator, everything local with one command:
+#
+#   docker compose up --build
+#
+# Server:  http://localhost:5057          (API token below)
+# Pairing: http://localhost:5057/pair?key=jobnator-local-token-0123456789abcdef
+#
+# To pair a PHONE on the same Wi-Fi, the QR must carry your computer's LAN address:
+#   PUBLIC_URL=http://192.168.x.x:5057 docker compose up --build
+#
+# Production runs on Heroku + Neon instead (see docs/deployment.md).
+name: jobnator-v2
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: jobnator
+      POSTGRES_PASSWORD: jobnator
+      POSTGRES_DB: jobnator
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobnator"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  server:
+    build:
+      context: ./server
+    environment:
+      # The database is created and migrated automatically on first start.
+      DATABASE_URL: postgres://jobnator:jobnator@db:5432/jobnator_local
+      PORT: "5056"
+      # Override these two from your shell or a .env file next to this one if you want.
+      JOBNATOR_API_TOKEN: ${JOBNATOR_API_TOKEN:-jobnator-local-token-0123456789abcdef}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5057}
+    ports:
+      - "5057:5056"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

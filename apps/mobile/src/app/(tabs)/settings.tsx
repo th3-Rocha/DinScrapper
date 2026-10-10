@@ -78,6 +78,18 @@ export default function SettingsScreen() {
     }
   }
 
+  // Applies immediately (no Save button): pausing is an on/off switch, not a form field.
+  async function togglePause(paused: boolean) {
+    try {
+      const saved = await api.settings.update({ ...(settings.data ?? form!), scraperPaused: paused })
+      qc.setQueryData(qk.settings, saved)
+      setForm((f) => (f ? { ...f, scraperPaused: saved.scraperPaused } : f))
+      qc.invalidateQueries({ queryKey: qk.status })
+    } catch (e) {
+      toast(errorMessage(e, t))
+    }
+  }
+
   async function changeLanguage(language: (typeof APP_LANGUAGES)[number]) {
     await setAppLanguage(language)
     if (deviceId) api.devices.update(deviceId, { language }).catch(() => undefined)
@@ -130,6 +142,12 @@ export default function SettingsScreen() {
     <Screen>
       <Section title={t('settings.appLanguage')}>
         <ChipGroup options={APP_LANGUAGES} value={[currentLanguage()]} multiple={false} onChange={([l]) => changeLanguage(l)} label={(l) => t(`appLanguage.${l}`)} />
+      </Section>
+
+      <Section title={t('settings.searching')}>
+        <Card>
+          <ToggleRow label={t('settings.pause')} hint={t('settings.pauseHint')} value={form.scraperPaused} onChange={togglePause} />
+        </Card>
       </Section>
 
       <Section title={t('settings.notifications')}>

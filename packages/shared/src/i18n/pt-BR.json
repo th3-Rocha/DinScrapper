@@ -224,7 +224,9 @@
       "rule": "Filtro: {{name}}",
       "ruleHidden": "Oculta por filtro: {{name}}",
       "location": "Restrição de país"
-    }
+    },
+    "paused": "Pausado",
+    "nextRun": "Próxima busca {{time}}"
   },
   "settings": {
     "title": "Ajustes",
@@ -279,7 +281,10 @@
     "notifyMaxApplicants": "Máximo de candidatos",
     "notifyEasyApplyOnly": "Só vagas com candidatura simplificada",
     "notifyFilters": "Quais vagas notificam",
-    "notifyFiltersHelp": "Nada selecionado = sem restrição."
+    "notifyFiltersHelp": "Nada selecionado = sem restrição.",
+    "pause": "Pausar buscas",
+    "pauseHint": "Para as buscas automáticas e deixa o banco dormir (economiza horas do Neon). \"Buscar agora\" continua funcionando.",
+    "searching": "Busca"
   },
   "time": {
     "justNow": "agora",
@@ -288,7 +293,9 @@
     "hours_one": "há {{count}} h",
     "hours_other": "há {{count}} h",
     "days_one": "há {{count}} dia",
-    "days_other": "há {{count}} dias"
+    "days_other": "há {{count}} dias",
+    "inMinutes": "em {{count}} min",
+    "inHours": "em {{count}} h"
   },
   "errors": {
     "network": "Não foi possível acessar o servidor.",

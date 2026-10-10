@@ -63,6 +63,27 @@ public class EndpointSmokeTests(PostgresFixture postgres) : IClassFixture<Postgr
     }
 
     [SkippableFact]
+    public async Task Pausing_the_scraper_is_saved_and_reported()
+    {
+        var client = await ClientWithDataAsync();
+        var settings = await client.GetFromJsonAsync<System.Text.Json.Nodes.JsonObject>("/api/v1/settings");
+        Assert.False(settings!["scraperPaused"]!.GetValue<bool>());
+
+        settings["scraperPaused"] = true;
+        var put = await client.PutAsJsonAsync("/api/v1/settings", settings);
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+
+        var status = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/v1/scrape-runs/current");
+        Assert.True(status.GetProperty("isPaused").GetBoolean());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, status.GetProperty("nextRunAt").ValueKind);
+
+        settings["scraperPaused"] = false;
+        await client.PutAsJsonAsync("/api/v1/settings", settings);
+        status = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/v1/scrape-runs/current");
+        Assert.False(status.GetProperty("isPaused").GetBoolean());
+    }
+
+    [SkippableFact]
     public async Task Rule_dry_run_and_block_flow_work()
     {
         var client = await ClientWithDataAsync();
